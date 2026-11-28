@@ -23,7 +23,10 @@ export class DashboardStore {
   readonly lastUpdated = signal<number | null>(null);
   readonly failing = signal(false);
   readonly now = signal(Date.now());
-  readonly loading = computed(() => this.deployments() === null && !this.failing());
+  /** True only while the first data is on its way: never after a failure or an ended session. */
+  readonly loading = computed(
+    () => this.deployments() === null && !this.failing() && !this.session.expired(),
+  );
   readonly latest = computed(() => this.deployments()?.[0] ?? null);
 
   constructor() {
@@ -35,9 +38,9 @@ export class DashboardStore {
     });
   }
 
-  /** Starts polling at once, unless it already runs or the session has ended. */
+  /** Starts polling at once, unless it already runs, the tab is hidden or the session has ended. */
   start(): void {
-    if (this.polling || this.session.expired()) {
+    if (this.polling || document.hidden || this.session.expired()) {
       return;
     }
     this.ticking = setInterval(() => this.now.set(Date.now()), 1000);

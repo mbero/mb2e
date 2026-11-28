@@ -53,6 +53,22 @@ describe('DashboardStore', () => {
     http.verify();
   });
 
+  it('stops loading when the session ends before the first answer', () => {
+    store.start();
+    vi.advanceTimersByTime(0);
+    http.expectOne('/api/status').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(TestBed.inject(Session).expired()).toBe(true);
+    expect(store.loading()).toBe(false);
+  });
+
+  it('does not start while the tab is hidden', () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    store.start();
+    vi.advanceTimersByTime(0);
+    http.expectNone('/api/status');
+    hidden.mockRestore();
+  });
+
   it('keeps the last data and marks it stale when a poll fails', () => {
     store.start();
     vi.advanceTimersByTime(0);
