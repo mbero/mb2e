@@ -39,10 +39,11 @@ public record ServerProperties(
     }
 
     /**
-     * The dashboard: the one GitHub login that may sign in, the OAuth App and the folder of the built UI.
-     * The two GitHub addresses have fixed defaults; only a test points them at a fake server.
+     * The dashboard: the one GitHub login (and optionally its numeric account id) that may sign in, the OAuth App
+     * and the folder of the built UI. The two GitHub addresses have fixed defaults; only a test points them at a fake.
      */
-    public record Dashboard(@DefaultValue("false") boolean enabled, String allowedLogin, String clientId,
+    public record Dashboard(@DefaultValue("false") boolean enabled, String allowedLogin, String allowedId,
+            String clientId,
             Secret clientSecret, @DefaultValue("https://github.com") String githubUrl,
             @DefaultValue("https://api.github.com") String githubApiUrl,
             @DefaultValue(DEFAULT_DASHBOARD_FILES) String files) {

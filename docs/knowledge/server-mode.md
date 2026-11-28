@@ -2,7 +2,7 @@
 title: Server mode — how a push becomes a deployed site
 type: knowledge
 status: current
-updated: 2026-11-26
+updated: 2026-11-28
 sources:
   - src/main/java/io/github/mbero/mb2e/ServerLauncher.java
   - src/main/java/io/github/mbero/mb2e/ServerEnvironment.java
@@ -55,7 +55,7 @@ Other facts:
 - UI: the image builds `ui/` in a Node stage and copies the result to `/opt/mb2e/dashboard` (`MB2E_DASHBOARD_FILES`). `DashboardFiles` serves it under `/dashboard/`: a path without a file extension gets `index.html`, a missing or unreadable asset or a path outside the folder gets `404`. Hashed bundles are cached for a year, `index.html` never. The shell is public; it holds no data. Without a built UI the server logs one warning and `/dashboard/` answers `404`. The jar and the Maven build contain no Node and no UI files.
 - The image carries the native SQLite library in `/opt/mb2e/native` (`-Dorg.sqlite.lib.path`). The driver cannot load it from `/tmp`, which compose mounts `noexec`; without this the history fails with `NativeLibraryNotFoundException` (seen on 2026-11-26).
 - `deploy/Caddyfile` is the example proxy: TLS, HSTS, a 25 MiB body limit, and a forward to `127.0.0.1:8080`. The service trusts `X-Forwarded-Proto` from a private address, so the OAuth callback address uses `https`.
-- Login: GitHub OAuth with no scope, for one login (case-insensitive). The GitHub token is dropped after the user name is read (`DiscardedClientRepository`). Another account is redirected to `/dashboard/denied?login=...` and gets no session.
+- Login: GitHub OAuth with no scope, for one login (case-insensitive). The optional `MB2E_DASHBOARD_ALLOWED_ID` also requires the numeric account id, which survives a rename of the login; without it a login that the owner gave up and someone else registered would pass. The GitHub token is dropped after the user name is read (`DiscardedClientRepository`). Another account is redirected to `/dashboard/denied?login=...` and gets no session.
 - Session cookie `mb2e_session`: `HttpOnly`, `Secure`, `SameSite=Lax`, idle limit 30 minutes, total limit 12 hours (`SessionLifetimeFilter`). Lax, not Strict: GitHub's redirect back to `/login/oauth2/code/github` is a cross-site navigation, and a Strict cookie would lose the login state.
 - `/api/*` without a session answers `401 {"error":"Sign in first."}`. `POST /api/logout` needs the `XSRF-TOKEN` cookie value in the `X-XSRF-TOKEN` header and answers `204`. The webhook and `/healthz` stay outside the login.
 - Each login event writes `step=login outcome=success|denied|failed|logout login=<login>`; never a token, a cookie or a code.

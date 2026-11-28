@@ -148,8 +148,11 @@ class StepLogTest {
         StepLog log = new StepLog("");
         log.start("port=8080 dashboard=on");
         log.login("denied", "some one\nelse");
+        log.login("failed", null);
         assertThat(events.list).extracting(ILoggingEvent::getFormattedMessage).containsExactly(
-                "step=start outcome=started port=8080 dashboard=on", "step=login outcome=denied login=some_one_else");
-        assertThat(events.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.INFO, Level.WARN);
+                "step=start outcome=started port=8080 dashboard=on", "step=login outcome=denied login=some_one_else",
+                "step=login outcome=failed login=-");
+        assertThat(events.list).extracting(ILoggingEvent::getLevel)
+                .containsExactly(Level.INFO, Level.WARN, Level.ERROR);
     }
 }

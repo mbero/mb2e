@@ -61,6 +61,17 @@ class SqliteDeploymentHistoryTest {
     }
 
     @Test
+    void aFileRemovedWhileTheServiceRunsStartsAgainEmpty() throws Exception {
+        Path file = dir.resolve("history.db");
+        SqliteDeploymentHistory history = new SqliteDeploymentHistory(file, 500);
+        history.record(deployment(1, "deployed", null));
+        Files.delete(file);
+        assertThat(history.newest(10)).isEmpty();
+        history.record(deployment(1, "deployed", null));
+        assertThat(history.newest(10)).hasSize(1);
+    }
+
+    @Test
     void anUnusableFileFailsTheCallWithAStoreFailureThatNamesIt() throws Exception {
         Path notAFile = Files.createDirectory(dir.resolve("history.db"));
         SqliteDeploymentHistory history = new SqliteDeploymentHistory(notAFile, 500);

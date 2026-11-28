@@ -433,6 +433,7 @@ Switch it on with three variables. Set all three or none; a partial set stops th
 | Variable | Meaning |
 |---|---|
 | `MB2E_DASHBOARD_ALLOWED_LOGIN` | The one GitHub login that may sign in, for example `mbero`. Case does not matter. |
+| `MB2E_DASHBOARD_ALLOWED_ID` | Optional, recommended. The numeric id of that GitHub account (`gh api user --jq .id`). With it, the sign-in also checks the id, so if you rename your account, whoever registers your old login cannot sign in. Without it, only the login is checked. |
 | `MB2E_DASHBOARD_OAUTH_CLIENT_ID` | The client ID of your GitHub OAuth App. |
 | `MB2E_DASHBOARD_OAUTH_CLIENT_SECRET` | Its client secret; `_FILE` works as for the other secrets. |
 | `MB2E_DASHBOARD_FILES` | Optional. The folder of the built UI; the image puts it at `/opt/mb2e/dashboard`. |

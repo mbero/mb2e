@@ -122,7 +122,8 @@ public class DashboardSecurityConfig {
                 .oauth2Login(login -> login
                         .loginPage("/dashboard/sign-in")
                         .userInfoEndpoint(user -> user.userService(new OwnerOnlyUserService(
-                                new DefaultOAuth2UserService(), properties.dashboard().allowedLogin())))
+                                new DefaultOAuth2UserService(), properties.dashboard().allowedLogin(),
+                                properties.dashboard().allowedId())))
                         .successHandler(answers)
                         .failureHandler(answers))
                 .logout(logout -> logout.logoutUrl("/api/logout").logoutSuccessHandler(answers))

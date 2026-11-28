@@ -43,6 +43,7 @@ class DashboardLoginEndToEndTest {
 
     private static HttpServer github;
     private static volatile String githubLogin = "me";
+    private static volatile int githubId = 7;
     private static final List<String> tokenRequests = new ArrayList<>();
     private static ConfigurableApplicationContext context;
     private static int port;
@@ -120,7 +121,8 @@ class DashboardLoginEndToEndTest {
         });
         github.createContext("/user", exchange -> {
             boolean bearer = ("Bearer " + ACCESS_TOKEN).equals(exchange.getRequestHeaders().getFirst("Authorization"));
-            answer(exchange, bearer ? "{\"login\":\"" + githubLogin + "\",\"id\":7,\"email\":\"me@example.com\"}" : "{}");
+            answer(exchange, bearer ? "{\"login\":\"" + githubLogin + "\",\"id\":" + githubId
+                    + ",\"email\":\"me@example.com\"}" : "{}");
         });
         github.start();
         String githubUrl = "http://127.0.0.1:" + github.getAddress().getPort();
@@ -136,6 +138,7 @@ class DashboardLoginEndToEndTest {
         env.put("MB2E_SYNC_ON_START", "false");
         env.put("MB2E_LOG_FILE", temp.resolve("mb2e.log").toString());
         env.put("MB2E_DASHBOARD_ALLOWED_LOGIN", "Me");
+        env.put("MB2E_DASHBOARD_ALLOWED_ID", "7");
         env.put("MB2E_DASHBOARD_OAUTH_CLIENT_ID", CLIENT_ID);
         env.put("MB2E_DASHBOARD_OAUTH_CLIENT_SECRET", CLIENT_SECRET);
         Path ui = java.nio.file.Files.createDirectories(temp.resolve("ui"));
@@ -196,6 +199,19 @@ class DashboardLoginEndToEndTest {
         synchronized (tokenRequests) {
             assertThat(tokenRequests).anySatisfy(request -> assertThat(request).startsWith("Basic ")
                     .contains("code=fake-code"));
+        }
+    }
+
+    @Test
+    void theAllowedLoginOnAnotherAccountIdIsDeniedSoARenamedLoginCannotBeTakenOver() throws Exception {
+        githubId = 8;
+        try {
+            Browser browser = new Browser();
+            HttpResponse<String> back = browser.signIn();
+            assertThat(back.headers().firstValue("Location").orElseThrow()).endsWith("/dashboard/denied?login=me");
+            assertThat(browser.get("/api/me").statusCode()).isEqualTo(401);
+        } finally {
+            githubId = 7;
         }
     }
 

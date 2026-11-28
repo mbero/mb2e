@@ -26,6 +26,7 @@ final class ServerEnvironment {
     private static final int MIN_SECRET_LENGTH = 32;
     /** A GitHub login: letters, digits and single inner hyphens, at most 39 characters. */
     private static final Pattern LOGIN = Pattern.compile("^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$");
+    private static final Pattern ACCOUNT_ID = Pattern.compile("^[1-9][0-9]{0,18}$");
     private static final String[] DASHBOARD = {"MB2E_DASHBOARD_ALLOWED_LOGIN", "MB2E_DASHBOARD_OAUTH_CLIENT_ID",
         "MB2E_DASHBOARD_OAUTH_CLIENT_SECRET"};
 
@@ -52,7 +53,7 @@ final class ServerEnvironment {
         Map<String, Object> out = new LinkedHashMap<>();
         String sourceUrl = repository("MB2E_SOURCE_REPO_URL");
         String targetUrl = repository("MB2E_TARGET_REPO_URL");
-        if (identity(sourceUrl).equals(identity(targetUrl))) {
+        if (identity(sourceUrl).equalsIgnoreCase(identity(targetUrl))) {
             throw refused("MB2E_SOURCE_REPO_URL and MB2E_TARGET_REPO_URL name the same repository.");
         }
         String workspace = absolute("MB2E_WORKSPACE", ServerProperties.DEFAULT_WORKSPACE);
@@ -126,6 +127,13 @@ final class ServerEnvironment {
         }
         out.put("mb2e.server.dashboard.enabled", true);
         out.put("mb2e.server.dashboard.allowed-login", login);
+        String accountId = raw("MB2E_DASHBOARD_ALLOWED_ID");
+        if (accountId != null) {
+            if (!ACCOUNT_ID.matcher(accountId).matches()) {
+                throw refused("MB2E_DASHBOARD_ALLOWED_ID must be the numeric id of the GitHub account.");
+            }
+            out.put("mb2e.server.dashboard.allowed-id", accountId);
+        }
         out.put("mb2e.server.dashboard.client-id", clientId);
         out.put("mb2e.server.dashboard.client-secret", clientSecret);
         out.put("mb2e.server.dashboard.files", absolute("MB2E_DASHBOARD_FILES", ServerProperties.DEFAULT_DASHBOARD_FILES));
@@ -197,10 +205,11 @@ final class ServerEnvironment {
         return value;
     }
 
+    /** Returns {@code owner/name} as written in the URL; GitHub compares it without case, Pages paths with case. */
     private static String identity(String url) {
         Matcher matcher = REPOSITORY.matcher(url);
         matcher.matches();
-        return (matcher.group(1) + "/" + matcher.group(2)).toLowerCase(Locale.ROOT);
+        return matcher.group(1) + "/" + matcher.group(2);
     }
 
     private String branch(String name) {

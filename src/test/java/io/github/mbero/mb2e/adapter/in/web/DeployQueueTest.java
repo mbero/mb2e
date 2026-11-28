@@ -94,18 +94,22 @@ class DeployQueueTest {
     }
 
     @Test
-    void aFailureInTheUseCaseDoesNotStopTheWorker() throws Exception {
+    void aCrashedRunIsRecordedAsFailedAndDoesNotStopTheWorker() throws Exception {
         blockFirst = false;
         failure = new IllegalStateException("boom");
         DeployQueue queue = queue();
-        queue.submit("one");
-        awaitRuns(1);
-        awaitIdle(queue);
-        assertThat(queue.last()).isEmpty();
+        queue.submit("push abc delivery d-1");
+        awaitRecorded(1);
+        assertThat(queue.last()).hasValueSatisfying(last -> assertThat(last.report().outcome()).isEqualTo("failed"));
+        assertThat(recorded.get(0)).satisfies(crash -> {
+            assertThat(crash.outcome()).isEqualTo("failed");
+            assertThat(crash.trigger()).isEqualTo("push");
+            assertThat(crash.cause()).contains("Unexpected error", "boom");
+        });
         assertThat(queue.submit("two")).isEqualTo(DeployQueue.Result.QUEUED);
-        awaitRuns(2);
+        awaitRecorded(2);
         queue.destroy();
-        assertThat(queue.last()).isPresent();
+        assertThat(recorded.get(1).outcome()).isEqualTo("up_to_date");
     }
 
     @Test

@@ -38,6 +38,16 @@ class DashboardFilesTest {
     }
 
     @Test
+    void theRootServesIndexAlsoWhenTheFolderNameHasADot() throws Exception {
+        Path dotted = Files.createDirectories(temp.resolve("mb2e.dashboard"));
+        Files.writeString(dotted.resolve("index.html"), "<mb-root></mb-root>");
+        MockMvc server = MockMvcBuilders.routerFunctions(new DashboardFiles(dotted).routes()).build();
+        server.perform(get("/dashboard/")).andExpect(status().isOk())
+                .andExpect(content().string("<mb-root></mb-root>"));
+        server.perform(get("/dashboard/sign-in")).andExpect(status().isOk());
+    }
+
+    @Test
     void thePathWithoutTheSlashRedirectsToTheRoot() throws Exception {
         mvc.perform(get("/dashboard")).andExpect(status().isPermanentRedirect())
                 .andExpect(header().string("Location", "/dashboard/"));

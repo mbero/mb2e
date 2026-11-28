@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.github.mbero.mb2e.adapter.in.log.StepLog;
+import jakarta.servlet.ReadListener;
+import jakarta.servlet.ServletInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -19,6 +21,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -117,6 +120,42 @@ class GithubWebhookControllerTest {
         assertThat(lines.get(1)).endsWith("step=webhook outcome=queued delivery=d-1");
         assertThat(lines.get(2)).endsWith("step=webhook outcome=refused reason=\"signature\""
                 + " delivery=d-2_step_deploy_outcome_deployed");
+    }
+
+    @Test
+    void aBodyThatCannotBeReadIsRefusedWith400AndStillLogged() throws Exception {
+        MockHttpServletRequest broken = new MockHttpServletRequest("POST", "/webhook/github") {
+            @Override
+            public ServletInputStream getInputStream() {
+                return new ServletInputStream() {
+                    @Override
+                    public int read() throws IOException {
+                        throw new IOException("connection reset");
+                    }
+
+                    @Override
+                    public boolean isFinished() {
+                        return false;
+                    }
+
+                    @Override
+                    public boolean isReady() {
+                        return true;
+                    }
+
+                    @Override
+                    public void setReadListener(ReadListener listener) {
+                    }
+                };
+            }
+        };
+        broken.addHeader("X-GitHub-Delivery", "d-9");
+        GithubWebhookController webhook = new GithubWebhookController(queue,
+                new WebhookSettings(SECRET, 1024, "me/notes", "main"), new StepLog(logFile.toString()));
+        assertThat(webhook.receive(broken).statusCode().value()).isEqualTo(400);
+        assertThat(Files.readAllLines(logFile)).singleElement().asString()
+                .endsWith("step=webhook outcome=refused reason=\"body\" delivery=d-9");
+        assertThat(queue.reasons).isEmpty();
     }
 
     @Test

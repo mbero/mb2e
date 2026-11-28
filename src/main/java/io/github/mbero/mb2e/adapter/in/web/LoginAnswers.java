@@ -16,6 +16,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+import org.springframework.security.web.csrf.CsrfException;
 
 /**
  * Every answer of the login flow: redirects back into the dashboard after GitHub, short JSON errors for the
@@ -44,9 +45,9 @@ public class LoginAnswers implements AuthenticationSuccessHandler, Authenticatio
     @Override
     public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
             AuthenticationException failure) throws IOException {
-        if (failure instanceof OwnerOnlyUserService.NotAllowed notAllowed) {
-            log.login("denied", notAllowed.login());
-            response.sendRedirect(DENIED + "?login=" + URLEncoder.encode(notAllowed.login(), StandardCharsets.UTF_8));
+        if (failure instanceof OwnerOnlyUserService.LoginRefusal refusal) {
+            log.login("denied", refusal.login());
+            response.sendRedirect(DENIED + "?login=" + URLEncoder.encode(refusal.login(), StandardCharsets.UTF_8));
             return;
         }
         log.login("failed", null);
@@ -67,11 +68,12 @@ public class LoginAnswers implements AuthenticationSuccessHandler, Authenticatio
         json(response, HttpStatus.UNAUTHORIZED, "Sign in first.");
     }
 
-    /** A request that changes state without a valid CSRF token. */
+    /** A refused request: names a missing CSRF token only when that is the cause. */
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException failure)
             throws IOException {
-        json(response, HttpStatus.FORBIDDEN, "The request has no valid CSRF token.");
+        json(response, HttpStatus.FORBIDDEN,
+                failure instanceof CsrfException ? "The request has no valid CSRF token." : "Access denied.");
     }
 
     private static void json(HttpServletResponse response, HttpStatus status, String error) throws IOException {

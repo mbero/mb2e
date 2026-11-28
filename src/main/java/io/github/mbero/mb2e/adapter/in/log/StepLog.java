@@ -87,7 +87,7 @@ public class StepLog {
      * The line names only the GitHub login, never a token, a cookie or a code.
      */
     public void login(String event, String login) {
-        emit("denied".equals(event) || "failed".equals(event) ? "refused" : event,
+        emit("denied".equals(event) ? "refused" : event,
                 "step=login outcome=" + event + " login=" + word(login));
     }
 

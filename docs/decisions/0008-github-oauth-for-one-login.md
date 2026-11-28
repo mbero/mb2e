@@ -2,7 +2,7 @@
 title: Sign in to the dashboard with GitHub OAuth for one allowed login
 type: decision
 status: current
-updated: 2026-11-26
+updated: 2026-11-28
 sources:
   - src/main/java/io/github/mbero/mb2e/infrastructure/config/DashboardSecurityConfig.java
   - src/main/java/io/github/mbero/mb2e/adapter/in/web/OwnerOnlyUserService.java
@@ -48,6 +48,7 @@ We use Spring Security's OAuth2 login with a GitHub OAuth App that asks for no s
 
 - The sign-in depends on github.com being reachable.
 - Two OAuth Apps to create by hand (production and local), because GitHub allows one callback address per app.
+- A GitHub login can be renamed and then registered by someone else. The optional `MB2E_DASHBOARD_ALLOWED_ID` closes this: with it the service also compares the numeric account id, which never changes.
 
 ## Revisit when
 

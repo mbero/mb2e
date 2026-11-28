@@ -28,7 +28,7 @@ public class SqliteDeploymentHistory implements DeploymentHistory {
 
     private final Path file;
     private final int keep;
-    private boolean ready;
+    private String schema;
 
     public SqliteDeploymentHistory(Path file, int keep) {
         if (keep < 1) {
@@ -84,13 +84,14 @@ public class SqliteDeploymentHistory implements DeploymentHistory {
         Connection connection = DriverManager.getConnection("jdbc:sqlite:" + file);
         try (Statement statement = connection.createStatement()) {
             statement.execute("PRAGMA busy_timeout = " + BUSY_TIMEOUT_MILLIS);
-            if (!ready) {
-                for (String sql : schema().split(";")) {
-                    if (!sql.isBlank()) {
-                        statement.execute(sql);
-                    }
+            if (schema == null) {
+                schema = schema();
+            }
+            // The script only creates what is missing, so a file removed while the service runs starts again empty.
+            for (String sql : schema.split(";")) {
+                if (!sql.isBlank()) {
+                    statement.execute(sql);
                 }
-                ready = true;
             }
             return connection;
         } catch (SQLException | RuntimeException failure) {

@@ -129,6 +129,8 @@ class DashboardApiControllerTest {
     void theSiteOfAProjectRepositoryHasTheRepositoryNameAsPath() {
         assertThat(new DashboardSettings("me/notes", "Me/blog", 3, List.of()).siteUrl())
                 .isEqualTo("https://me.github.io/blog");
+        assertThat(new DashboardSettings("me/notes", "Me/MyBlog", 3, List.of()).siteUrl())
+                .isEqualTo("https://me.github.io/MyBlog");
         assertThat(new DashboardSettings("me/notes", "me/ME.github.io", 3, List.of()).siteUrl())
                 .isEqualTo("https://me.github.io");
         assertThat(new DashboardSettings("me/notes", null, 3, List.of()).siteUrl()).isNull();

@@ -19,21 +19,31 @@ class OwnerOnlyUserServiceTest {
 
     @Test
     void theAllowedLoginInAnyCaseSignsInAndKeepsOnlyItsLogin() {
-        OAuth2User user = new OwnerOnlyUserService(request -> fromGithub("Me"), "me").loadUser(null);
+        OAuth2User user = new OwnerOnlyUserService(request -> fromGithub("Me"), "me", null).loadUser(null);
         assertThat(user.getName()).isEqualTo("Me");
         assertThat(user.getAttributes()).containsOnlyKeys("login");
     }
 
     @Test
     void anotherLoginIsRefusedAndTheRefusalNamesIt() {
-        assertThatThrownBy(() -> new OwnerOnlyUserService(request -> fromGithub("intruder"), "me").loadUser(null))
-                .isInstanceOfSatisfying(OwnerOnlyUserService.NotAllowed.class,
+        assertThatThrownBy(() -> new OwnerOnlyUserService(request -> fromGithub("intruder"), "me", null).loadUser(null))
+                .isInstanceOfSatisfying(OwnerOnlyUserService.LoginRefusal.class,
                         refused -> assertThat(refused.login()).isEqualTo("intruder"));
     }
 
     @Test
     void aProfileWithoutALoginIsRefused() {
         assertThatThrownBy(() -> new OwnerOnlyUserService(request -> new DefaultOAuth2User(List.of(),
-                Map.of("id", 7), "id"), "me").loadUser(null)).isInstanceOf(OwnerOnlyUserService.NotAllowed.class);
+                Map.of("id", 7), "id"), "me", null).loadUser(null))
+                .isInstanceOf(OwnerOnlyUserService.LoginRefusal.class);
+    }
+
+    @Test
+    void withAnAccountIdTheLoginMustAlsoHaveThatIdSoARenamedLoginCannotBeTakenOver() {
+        assertThat(new OwnerOnlyUserService(request -> fromGithub("me"), "me", "7").loadUser(null).getName())
+                .isEqualTo("me");
+        assertThatThrownBy(() -> new OwnerOnlyUserService(request -> fromGithub("me"), "me", "8").loadUser(null))
+                .isInstanceOfSatisfying(OwnerOnlyUserService.LoginRefusal.class,
+                        refused -> assertThat(refused.login()).isEqualTo("me"));
     }
 }

@@ -47,18 +47,23 @@ public class GithubWebhookController {
         this.ref = "refs/heads/" + settings.branch();
     }
 
-    public ServerResponse receive(HttpServletRequest request) throws IOException {
+    public ServerResponse receive(HttpServletRequest request) {
         String delivery = request.getHeader("X-GitHub-Delivery");
         Decision decision = decide(request, delivery);
         log.webhook(decision.answer().status(), decision.answer().reason(), delivery);
         return ServerResponse.status(decision.http()).contentType(MediaType.APPLICATION_JSON).body(decision.answer());
     }
 
-    private Decision decide(HttpServletRequest request, String delivery) throws IOException {
+    private Decision decide(HttpServletRequest request, String delivery) {
         if (request.getContentLengthLong() > maxBodyBytes) {
             return answer(HttpStatus.PAYLOAD_TOO_LARGE, "refused", "body too large");
         }
-        byte[] body = readLimited(request.getInputStream());
+        byte[] body;
+        try {
+            body = readLimited(request.getInputStream());
+        } catch (IOException unreadable) {
+            return answer(HttpStatus.BAD_REQUEST, "refused", "body");
+        }
         if (body == null) {
             return answer(HttpStatus.PAYLOAD_TOO_LARGE, "refused", "body too large");
         }

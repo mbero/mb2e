@@ -8,6 +8,7 @@ import io.github.mbero.mb2e.domain.port.out.DeploymentHistory;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -92,14 +93,27 @@ public class DeployQueue implements DeployTrigger, LatestDeploy, DisposableBean 
         try {
             DeployReport report = deploy.deploy(reason);
             log.deploy(report);
-            Instant finishedAt = Instant.now();
-            last = new Last(report, finishedAt);
-            remember(Deployment.of(report, finishedAt));
+            finish(report);
         } catch (RuntimeException failure) {
             log.failure("deploy", failure);
+            finish(crashed(reason, failure));
         } finally {
             running = false;
         }
+    }
+
+    private void finish(DeployReport report) {
+        Instant finishedAt = Instant.now();
+        last = new Last(report, finishedAt);
+        remember(Deployment.of(report, finishedAt));
+    }
+
+    /** A failed report for a run that ended with an exception, so the history and the health answer show it. */
+    private static DeployReport crashed(String reason, RuntimeException failure) {
+        String message = failure.getMessage();
+        String detail = message == null || message.isBlank() ? failure.getClass().getSimpleName() : message;
+        return new DeployReport(UUID.randomUUID().toString(), DeployReport.FAILED, "Unexpected error", detail,
+                reason, null, null, 1, null);
     }
 
     private void remember(Deployment deployment) {

@@ -55,7 +55,7 @@ public final class DashboardFiles {
         if (Files.isRegularFile(file)) {
             return Files.isReadable(file) ? send(file, cacheFor(file)) : ServerResponse.notFound().build();
         }
-        String name = file.getFileName() == null ? "" : file.getFileName().toString();
+        String name = file.equals(root) || file.getFileName() == null ? "" : file.getFileName().toString();
         Path index = root.resolve("index.html");
         if (!name.contains(".") && Files.isRegularFile(index) && Files.isReadable(index)) {
             return send(index, NO_CACHE);
