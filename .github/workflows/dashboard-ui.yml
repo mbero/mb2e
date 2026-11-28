@@ -25,5 +25,5 @@ jobs:
           cache: npm
           cache-dependency-path: ui/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: npx ng test --watch=false
+      - run: npx ng test --watch=false --coverage
       - run: npx ng build

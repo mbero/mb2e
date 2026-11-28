@@ -145,6 +145,7 @@ wrapper, if one exists, lives in the folder of that tool, for example
 | Server mode (local) | `java -jar target/mb2e.jar serve` (needs the `MB2E_*` variables of `.env.example`) |
 | Server mode (container) | `cp .env.example .env && docker compose up -d --build` |
 | Unit tests | `mvn test` |
+| Test coverage | `mvn -q clean verify` (JaCoCo minimum: 90 % lines, 75 % branches); UI: `npx ng test --watch=false --coverage` in `ui/` |
 | Integration tests | `n/a` |
 | Lint / format | `n/a` |
 | Knowledge-base check | `bootstrap/check.sh` |

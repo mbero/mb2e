@@ -2,7 +2,7 @@
 title: Toolchain
 type: context
 status: draft
-updated: 2026-11-26
+updated: 2026-11-28
 sources:
   - pom.xml
   - README.md
@@ -24,12 +24,14 @@ root, because `pom.xml` and `application_local_paths.yaml` are there.
 | Run locally, no write | `java -jar target/mb2e.jar run --dry-run` | Plans build and publish and writes nothing (`README.md:173`) |
 | Run locally | `java -jar target/mb2e.jar run` | **Writes into the Pages repository.** |
 | Unit tests | `mvn test` | |
+| Test coverage | `mvn -q clean verify` | JaCoCo writes `target/site/jacoco/index.html`; the build fails below 90 % of lines or 75 % of branches (`pom.xml`, plugin `jacoco-maven-plugin`) |
 | Integration tests | n/a | No separate integration test phase exists in `pom.xml` |
 | Lint / format | n/a | No lint or format plugin exists in `pom.xml` |
 | Knowledge-base check | `bootstrap/check.sh` | Run in the knowledge base root, before you open a pull request |
 | Knowledge-base index | `bootstrap/check.sh --index` | Run after you add, rename, or retitle a document |
 | Dashboard UI: install | `npm ci` in `ui/` | Node 22 and npm 10; Maven does not need Node |
 | Dashboard UI: tests | `npx ng test --watch=false` in `ui/` | Vitest with jsdom |
+| Dashboard UI: coverage | `npx ng test --watch=false --coverage` in `ui/` | Writes `ui/coverage/`; fails below 90 % of statements, functions and lines or 85 % of branches (`ui/angular.json`, `coverageThresholds`); CI runs it |
 | Dashboard UI: build | `npx ng build` in `ui/` | Writes `ui/dist/mb2e-dashboard/browser/` with the base `/dashboard/` |
 | Dashboard UI: local run | `npx ng serve` in `ui/` | Proxies `/api`, `/oauth2` and `/login/oauth2` to `localhost:8080` (`ui/proxy.conf.json`) |
 
