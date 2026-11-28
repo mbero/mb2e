@@ -15,8 +15,8 @@ public class PollScheduler implements DisposableBean {
         return thread;
     });
 
-    public PollScheduler(DeployQueue queue, Duration interval) {
-        scheduler.scheduleWithFixedDelay(() -> queue.submit("poll"), interval.toMillis(), interval.toMillis(),
+    public PollScheduler(DeployTrigger trigger, Duration interval) {
+        scheduler.scheduleWithFixedDelay(() -> trigger.submit("poll"), interval.toMillis(), interval.toMillis(),
                 TimeUnit.MILLISECONDS);
     }
 

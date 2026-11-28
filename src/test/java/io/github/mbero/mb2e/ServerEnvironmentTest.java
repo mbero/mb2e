@@ -47,6 +47,17 @@ class ServerEnvironmentTest {
     }
 
     @Test
+    void theRepositoryNameKeepsItsCaseButTheSameRepositoryInAnotherCaseIsRefused() {
+        Map<String, String> env = complete();
+        env.put("MB2E_TARGET_REPO_URL", "https://github.com/Me/MyBlog");
+        env.put("MB2E_FORCE", "true");
+        assertThat(properties(env)).containsEntry("mb2e.server.target.repository", "Me/MyBlog");
+        env.put("MB2E_TARGET_REPO_URL", "https://github.com/ME/Notes");
+        assertThatThrownBy(() -> properties(env)).isInstanceOf(Mb2eEnvironment.Refused.class)
+                .hasMessageContaining("the same repository");
+    }
+
+    @Test
     void eachRequiredVariableIsNamedWhenItIsMissing() {
         for (String name : new String[] {"MB2E_SOURCE_REPO_URL", "MB2E_TARGET_REPO_URL", "MB2E_WEBHOOK_SECRET",
                 "MB2E_GIT_USER_NAME", "MB2E_GIT_USER_EMAIL"}) {
@@ -195,5 +206,71 @@ class ServerEnvironmentTest {
         env.put("MB2E_UNKNOWN", "x");
         env.put("SPRING_PROFILES_ACTIVE", "evil");
         assertThat(properties(env)).containsEntry("server.port", 8080L).doesNotContainKey("spring.profiles.active");
+    }
+
+    @Test
+    void withoutTheDashboardVariablesTheDashboardIsOff() {
+        assertThat(properties(complete())).containsEntry("mb2e.server.dashboard.enabled", false)
+                .doesNotContainKey("mb2e.server.dashboard.allowed-login");
+    }
+
+    @Test
+    void allThreeDashboardVariablesSwitchItOn() {
+        Map<String, String> env = complete();
+        env.put("MB2E_DASHBOARD_ALLOWED_LOGIN", "my-login");
+        env.put("MB2E_DASHBOARD_OAUTH_CLIENT_ID", "id-1");
+        env.put("MB2E_DASHBOARD_OAUTH_CLIENT_SECRET_FILE", "/run/secrets/oauth");
+        Map<String, Object> p = ServerEnvironment.properties(env, path -> "oauth-secret\n");
+        assertThat(p).containsEntry("mb2e.server.dashboard.enabled", true)
+                .containsEntry("mb2e.server.dashboard.allowed-login", "my-login")
+                .containsEntry("mb2e.server.dashboard.client-id", "id-1")
+                .containsEntry("mb2e.server.dashboard.client-secret", "oauth-secret")
+                .containsEntry("mb2e.server.dashboard.files", "/opt/mb2e/dashboard")
+                .doesNotContainKey("mb2e.server.dashboard.allowed-id");
+    }
+
+    @Test
+    void theOptionalAccountIdMustBeANumber() {
+        Map<String, String> env = complete();
+        env.put("MB2E_DASHBOARD_ALLOWED_LOGIN", "me");
+        env.put("MB2E_DASHBOARD_OAUTH_CLIENT_ID", "id");
+        env.put("MB2E_DASHBOARD_OAUTH_CLIENT_SECRET", "s");
+        env.put("MB2E_DASHBOARD_ALLOWED_ID", "1234567");
+        assertThat(properties(env)).containsEntry("mb2e.server.dashboard.allowed-id", "1234567");
+        env.put("MB2E_DASHBOARD_ALLOWED_ID", "me");
+        assertThatThrownBy(() -> properties(env))
+                .hasMessageContaining("MB2E_DASHBOARD_ALLOWED_ID must be the numeric id");
+    }
+
+    @Test
+    void theFolderOfTheBuiltUiMustBeAnAbsolutePath() {
+        Map<String, String> env = complete();
+        env.put("MB2E_DASHBOARD_ALLOWED_LOGIN", "me");
+        env.put("MB2E_DASHBOARD_OAUTH_CLIENT_ID", "id");
+        env.put("MB2E_DASHBOARD_OAUTH_CLIENT_SECRET", "s");
+        env.put("MB2E_DASHBOARD_FILES", "/srv/ui/../dashboard");
+        assertThat(properties(env)).containsEntry("mb2e.server.dashboard.files", "/srv/dashboard");
+        env.put("MB2E_DASHBOARD_FILES", "ui/dist");
+        assertThatThrownBy(() -> properties(env)).hasMessageContaining("MB2E_DASHBOARD_FILES must be an absolute path");
+    }
+
+    @Test
+    void aPartialDashboardSetIsRefusedAndNamesTheMissingVariable() {
+        Map<String, String> env = complete();
+        env.put("MB2E_DASHBOARD_ALLOWED_LOGIN", "me");
+        env.put("MB2E_DASHBOARD_OAUTH_CLIENT_SECRET", "s");
+        assertThatThrownBy(() -> properties(env)).isInstanceOf(Mb2eEnvironment.Refused.class)
+                .hasMessageContaining("Missing: MB2E_DASHBOARD_OAUTH_CLIENT_ID").hasMessageNotContaining("s\"");
+    }
+
+    @Test
+    void anAllowedLoginThatIsNoGithubLoginIsRefused() {
+        for (String login : new String[] {"me,you", "-me", "me-", "a--b", "x".repeat(40), "me you"}) {
+            Map<String, String> env = complete();
+            env.put("MB2E_DASHBOARD_ALLOWED_LOGIN", login);
+            env.put("MB2E_DASHBOARD_OAUTH_CLIENT_ID", "id");
+            env.put("MB2E_DASHBOARD_OAUTH_CLIENT_SECRET", "s");
+            assertThatThrownBy(() -> properties(env)).as(login).hasMessageContaining("one GitHub login");
+        }
     }
 }

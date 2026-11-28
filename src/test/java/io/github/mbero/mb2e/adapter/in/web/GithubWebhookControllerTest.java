@@ -6,6 +6,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.mbero.mb2e.adapter.in.log.StepLog;
+import jakarta.servlet.ReadListener;
+import jakarta.servlet.ServletInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,6 +21,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -41,11 +47,27 @@ class GithubWebhookControllerTest {
     }
 
     private final RecordingTrigger queue = new RecordingTrigger();
-    private final MockMvc mvc = server(queue, 1024);
+    private final Path logFile = tempLog();
+    private final MockMvc mvc = server(queue, 1024, logFile);
+
+    private static Path tempLog() {
+        try {
+            Path file = Files.createTempFile("mb2e-webhook", ".log");
+            file.toFile().deleteOnExit();
+            return file;
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+    }
 
     private static MockMvc server(DeployTrigger trigger, long maxBodyBytes) {
+        return server(trigger, maxBodyBytes, null);
+    }
+
+    private static MockMvc server(DeployTrigger trigger, long maxBodyBytes, Path log) {
         GithubWebhookController webhook = new GithubWebhookController(trigger,
-                new WebhookSettings(SECRET, maxBodyBytes, "me/notes", "main"));
+                new WebhookSettings(SECRET, maxBodyBytes, "me/notes", "main"),
+                new StepLog(log == null ? "" : log.toString()));
         HealthController health = new HealthController(java.util.Optional::empty);
         return MockMvcBuilders.routerFunctions(WebRoutes.of(webhook, health)).build();
     }
@@ -83,6 +105,56 @@ class GithubWebhookControllerTest {
                 .andExpect(content().json("{\"status\":\"refused\",\"reason\":\"signature\"}"));
         send("push", PUSH, sign("another secret of enough length 123456", PUSH)).andExpect(status().isUnauthorized());
         send("push", PUSH, "sha256=zz").andExpect(status().isUnauthorized());
+        assertThat(queue.reasons).isEmpty();
+    }
+
+    @Test
+    void everyDeliveryWritesOneLogLineAndAForgedDeliveryIdStaysOneWord() throws Exception {
+        send("push", PUSH, null);
+        signed("push", PUSH);
+        mvc.perform(post("/webhook/github").contentType(MediaType.APPLICATION_JSON).content("{}")
+                .header("X-GitHub-Event", "ping").header("X-GitHub-Delivery", "d-2\nstep=deploy outcome=deployed"));
+        List<String> lines = Files.readAllLines(logFile);
+        assertThat(lines).hasSize(3);
+        assertThat(lines.get(0)).endsWith("step=webhook outcome=refused reason=\"signature\" delivery=d-1");
+        assertThat(lines.get(1)).endsWith("step=webhook outcome=queued delivery=d-1");
+        assertThat(lines.get(2)).endsWith("step=webhook outcome=refused reason=\"signature\""
+                + " delivery=d-2_step_deploy_outcome_deployed");
+    }
+
+    @Test
+    void aBodyThatCannotBeReadIsRefusedWith400AndStillLogged() throws Exception {
+        MockHttpServletRequest broken = new MockHttpServletRequest("POST", "/webhook/github") {
+            @Override
+            public ServletInputStream getInputStream() {
+                return new ServletInputStream() {
+                    @Override
+                    public int read() throws IOException {
+                        throw new IOException("connection reset");
+                    }
+
+                    @Override
+                    public boolean isFinished() {
+                        return false;
+                    }
+
+                    @Override
+                    public boolean isReady() {
+                        return true;
+                    }
+
+                    @Override
+                    public void setReadListener(ReadListener listener) {
+                    }
+                };
+            }
+        };
+        broken.addHeader("X-GitHub-Delivery", "d-9");
+        GithubWebhookController webhook = new GithubWebhookController(queue,
+                new WebhookSettings(SECRET, 1024, "me/notes", "main"), new StepLog(logFile.toString()));
+        assertThat(webhook.receive(broken).statusCode().value()).isEqualTo(400);
+        assertThat(Files.readAllLines(logFile)).singleElement().asString()
+                .endsWith("step=webhook outcome=refused reason=\"body\" delivery=d-9");
         assertThat(queue.reasons).isEmpty();
     }
 
@@ -151,6 +223,15 @@ class GithubWebhookControllerTest {
             }
             return new io.github.mbero.mb2e.domain.model.DeployReport("t", "up_to_date", null, null, reason, null,
                     null, 1, null);
+        }, new io.github.mbero.mb2e.domain.port.out.DeploymentHistory() {
+            @Override
+            public void record(io.github.mbero.mb2e.domain.model.Deployment deployment) {
+            }
+
+            @Override
+            public java.util.List<io.github.mbero.mb2e.domain.model.Deployment> newest(int limit) {
+                return java.util.List.of();
+            }
         }, new io.github.mbero.mb2e.adapter.in.log.StepLog(""), java.time.Duration.ofSeconds(5));
         MockMvc blocked = server(real, 1024);
         long begin = System.nanoTime();
