@@ -2,7 +2,7 @@
 title: Ecosystem context
 type: context
 status: draft
-updated: 2026-11-25
+updated: 2026-11-30
 sources:
   - README.md
   - src/main/java/io/github/mbero/mb2e/domain/service/RemoteGuard.java
@@ -39,7 +39,7 @@ Without this file, an agent searches this repository for an answer that is not h
 
 | Item | Value |
 |---|---|
-| Issue repository | https://github.com/mbero/service-spec-harness (issues #5–#10: "mb2e as service"; #12: dashboard UI) |
+| Issue repository | https://github.com/mbero/mb2e (owner decision, Session 8). Older work: `service-spec-harness` issues #5–#10 ("mb2e as service") and #12 (dashboard UI) |
 | Project board | GitHub project 2 of the owner `mbero`; its id: `gh project view 2 --owner mbero --format json --jq .id` |
 | Status field and options | Backlog, Ready, In progress, In review, Done; ids: `gh project field-list 2 --owner mbero --format json` |
 

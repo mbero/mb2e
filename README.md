@@ -145,6 +145,8 @@ mb2e:
   inline-tags: false     # true = a #blog-ready in the body counts too
   default-note: about    # the note the site opens on (empty = the first note)
   force: false           # true = a Pages remote that looks wrong is only a warning
+  video:
+    tag: video-ready     # the second tag a published note needs for a video
   log:
     file: ""             # optional log file; empty = no file
 ```
@@ -166,6 +168,7 @@ Command-line arguments **never** change the configuration. `--mb2e.vault.path=..
 | `build` | Selects the tagged notes, renders them and assembles the site **in memory**. It writes nothing, anywhere, and tells you what it found. |
 | `publish` | Does the same build, then mirrors the site into the Pages repo. It prints the git commands at the end but never runs them. |
 | `run` | `build` → `publish`, with one report that has a `build` and a `publish` section. It stops at the first refusal. |
+| `video --dry-run` | Lists the notes that qualify for a narrated video (they carry `blog-ready` **and** `video-ready` and valid `video.*` settings) and every `video-ready` note that does not, with the reason. It writes nothing and makes no video yet. |
 | `usage`, `help` | Cheat sheets. |
 
 Every working command accepts two flags:
@@ -173,7 +176,7 @@ Every working command accepts two flags:
 - `--dry-run` shows what would happen and writes nothing.
 - `--json` prints one JSON object on stdout, which is handy for scripts.
 
-`run` also takes `--no-publish`, which makes it do the same as `build`.
+`run` also takes `--no-publish`, which makes it do the same as `build`. `video` needs `--dry-run` for now; see [`docs/knowledge/video-mode.md`](docs/knowledge/video-mode.md) for the `video.*` settings.
 
 Exit codes: **0** means success, **1** means refused. The refusal message tells you exactly what's wrong, for example which folder is missing.
 
