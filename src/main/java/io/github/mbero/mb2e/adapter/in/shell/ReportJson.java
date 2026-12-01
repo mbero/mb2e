@@ -5,6 +5,7 @@ import io.github.mbero.mb2e.domain.model.JsonText;
 import io.github.mbero.mb2e.domain.model.PublishReport;
 import io.github.mbero.mb2e.domain.model.RunReport;
 import io.github.mbero.mb2e.domain.model.StepResult;
+import io.github.mbero.mb2e.domain.model.VideoReport;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -85,6 +86,30 @@ final class ReportJson {
     private static <T> String section(StepResult<T> step, Function<T, String> document) {
         return step.report() == null ? "{\"outcome\":" + JsonText.quote(step.outcome()) + "}"
                 : document.apply(step.report());
+    }
+
+    /** The video selection; a setting that is not set is {@code null}. */
+    static String of(VideoReport report) {
+        return "{\"outcome\":" + JsonText.quote(report.outcome())
+                + ",\"traceId\":" + JsonText.quote(report.traceId())
+                + ",\"title\":" + JsonText.quote(report.title())
+                + ",\"detail\":" + JsonText.quote(report.detail())
+                + ",\"dryRun\":true"
+                + ",\"vaultPath\":" + JsonText.quote(report.vaultPath())
+                + ",\"siteTag\":" + JsonText.quote(report.siteTag())
+                + ",\"videoTag\":" + JsonText.quote(report.videoTag())
+                + ",\"scannedCount\":" + report.scannedCount()
+                + ",\"candidates\":" + report.candidates().stream().map(c -> "{\"note\":" + JsonText.quote(c.note())
+                        + ",\"lang\":" + setting(c.lang()) + ",\"length\":" + setting(c.length())
+                        + ",\"voice\":" + setting(c.voice()) + ",\"revision\":" + c.revision() + "}")
+                        .collect(Collectors.joining(",", "[", "]"))
+                + ",\"rejected\":" + report.rejected().stream().map(r -> "{\"note\":" + JsonText.quote(r.note())
+                        + ",\"reason\":" + JsonText.quote(r.reason()) + "}")
+                        .collect(Collectors.joining(",", "[", "]")) + "}";
+    }
+
+    private static String setting(String value) {
+        return JsonText.quote(value.isEmpty() ? null : value);
     }
 
     private static String array(List<String> values) {

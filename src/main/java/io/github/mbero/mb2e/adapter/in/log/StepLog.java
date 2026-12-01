@@ -5,6 +5,7 @@ import io.github.mbero.mb2e.domain.model.DeployReport;
 import io.github.mbero.mb2e.domain.model.PublishReport;
 import io.github.mbero.mb2e.domain.model.RunReport;
 import io.github.mbero.mb2e.domain.model.StepResult;
+import io.github.mbero.mb2e.domain.model.VideoReport;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -50,6 +51,13 @@ public class StepLog {
                         + report.attachmentCount() + " emptyNotes="
                         + report.emptyNoteCount() + " unresolvedLinks=" + report.missingLinkCount()
                         + " missingFiles=" + report.missingAssetCount() + " bytes=" + report.outputBytes());
+    }
+
+    /** Logs a video selection with its counts; note paths stay in the report. */
+    public void video(VideoReport report) {
+        line("video", report.outcome(), report.traceId(), report.title(), report.detail(),
+                "dryRun=true notes=" + report.scannedCount() + " candidates=" + report.candidates().size()
+                        + " rejected=" + report.rejected().size());
     }
 
     public void publish(PublishReport report) {

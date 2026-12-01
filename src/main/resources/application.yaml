@@ -28,6 +28,9 @@ mb2e:
   tag: blog-ready
   # Whether a #tag in the body selects a note as well as the front matter does.
   inline-tags: false
+  video:
+    # The second tag a published note needs to qualify for a video.
+    tag: video-ready
   # The note the site opens on; empty means the first note of the tree.
   default-note: about
   # Relaxes the remote check of the target into a warning.
