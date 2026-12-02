@@ -17,7 +17,7 @@ tags: [video]
 | Date | 2026-11-30 |
 | Deciders | Project owner |
 | Supersedes | none |
-| Superseded by | none |
+| Superseded by | [0014](0014-video-candidates-go-to-mbve-over-artemis.md), in part |
 
 ## Context
 

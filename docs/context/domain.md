@@ -2,7 +2,7 @@
 title: Business domain
 type: context
 status: draft
-updated: 2026-11-30
+updated: 2026-12-02
 sources:
   - README.md
   - src/main/java/io/github/mbero/mb2e/Mb2eApplication.java
@@ -103,6 +103,9 @@ No document in `docs/knowledge/` describes these processes yet.
 | BR-033 | The video settings of a note are the front matter keys `video.lang`, `video.length` (`short` or `standard`), `video.voice` and `video.revision` (a positive whole number). An unknown `video.*` key, a repeated key or an invalid value rejects the note with a reason that names the key. | confirmed | `domain/service/VideoSettings.java`, ADR 0011 | owner, 2026-11-30 |
 | BR-034 | A new video is made only when `video.revision` changes; a candidate without `video.revision` is rejected. | confirmed | `domain/service/VideoSettings.java`, ADR 0012 | owner, 2026-11-30 (the "required" part follows the proposal in #12, open for confirmation) |
 | BR-035 | The video selection reads the vault only and writes nothing. | confirmed | `domain/port/in/VideoUseCase.java`, ADR 0013 | owner, 2026-11-30 |
+| BR-036 | After each deployment that ends `deployed` or `up_to_date`, the server sends one snapshot of all video candidates to mbve; a deployment never waits for it. | confirmed | `adapter/in/web/VideoQueue.java`, ADR 0014 | owner, 2026-12-02 |
+| BR-037 | Only a candidate carries text in the snapshot, its text below the front matter; a rejected note carries its reason only. | confirmed | `domain/service/VideoHandoffService.java`, ADR 0014 | owner, 2026-12-02 |
+| BR-038 | A note that cannot be read stops the whole hand-over, so mbve never takes a missing note for a withdrawn one. | inferred | `domain/service/VideoHandoffService.java` | |
 
 > **`inferred`** means an agent read the rule out of the code. A business owner
 > did not confirm it. Change it to `confirmed` only when a person confirms it.

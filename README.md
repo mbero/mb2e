@@ -406,6 +406,10 @@ Settings are `MB2E_*` environment variables. A secret may come from a file: set 
 | `MB2E_FORCE` | no | `false` | Set `true` when the target is not `<owner>/<owner>.github.io`. |
 | `MB2E_COMMIT_MESSAGE` | no | `chore(content): refresh Knowledge Hub` | One line. The body of the commit names the source commit. |
 | `MB2E_LOG_FILE` | no | empty | An extra file for the step lines and stack traces. |
+| `MB2E_VIDEO_TAG` | no | `video-ready` | The second tag a published note needs for a video. |
+| `MB2E_VIDEO_BROKER_URL` | no | empty | `tcp://host:61616` of the ActiveMQ Artemis broker of [mbve](https://github.com/mbero/mbve). Empty switches the video hand-over off. |
+| `MB2E_VIDEO_BROKER_USER`, `MB2E_VIDEO_BROKER_PASSWORD` | no | empty | The broker login; set both or neither. The password may come from `MB2E_VIDEO_BROKER_PASSWORD_FILE`. |
+| `MB2E_VIDEO_QUEUE` | no | `mb2e.video.snapshots` | The queue that receives one snapshot of the video candidates after each deployment. |
 
 Tokens: set `MB2E_GITHUB_TOKEN`, or both `MB2E_SOURCE_TOKEN` and `MB2E_TARGET_TOKEN`. The token reaches git through the process environment only; it is never in a URL, an argument, `.git/config` or a log line.
 

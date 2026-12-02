@@ -2,7 +2,7 @@
 title: Glossary
 type: context
 status: draft
-updated: 2026-11-30
+updated: 2026-12-02
 sources:
   - README.md
   - src/main/java/io/github/mbero/mb2e/domain/model/Vault.java
@@ -60,6 +60,8 @@ a finding — record it and name both.
 | Video candidate | A note with the selection tag, the video tag and valid video settings. | `VideoReport.Candidate` | Selected note |
 | Video settings | The front matter keys `video.lang`, `video.length`, `video.voice`, `video.revision`. | `VideoSettings` | The site front matter keys |
 | Video revision | The number in `video.revision`. Only a new number makes a new video. | `VideoReport.Candidate.revision` | A git revision |
+| Video snapshot | One message with all video candidates and their text, sent to mbve after a deployment. | `VideoSnapshot` | A git snapshot |
+| Video hand-over | Building and sending the video snapshot. | `VideoHandoffService`, `step=video-handoff` | Rendering a video (mbve) |
 
 ## Rules
 
