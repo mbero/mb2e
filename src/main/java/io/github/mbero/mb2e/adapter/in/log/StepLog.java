@@ -5,6 +5,7 @@ import io.github.mbero.mb2e.domain.model.DeployReport;
 import io.github.mbero.mb2e.domain.model.PublishReport;
 import io.github.mbero.mb2e.domain.model.RunReport;
 import io.github.mbero.mb2e.domain.model.StepResult;
+import io.github.mbero.mb2e.domain.model.VideoHandoff;
 import io.github.mbero.mb2e.domain.model.VideoReport;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -83,6 +84,16 @@ public class StepLog {
     public void webhook(String outcome, String reason, String delivery) {
         emit(outcome, "step=webhook outcome=" + outcome + (reason == null ? "" : " reason=" + quoted(reason))
                 + " delivery=" + word(delivery));
+    }
+
+    /**
+     * Logs one hand-over of the video candidates: {@code sent} with the counts, {@code refused} or {@code failed}
+     * with the reason. The line never holds note text.
+     */
+    public void videoHandoff(VideoHandoff handoff) {
+        emit(handoff.outcome(), "step=video-handoff outcome=" + handoff.outcome() + " traceId=" + handoff.traceId()
+                + (handoff.detail() == null ? " candidates=" + handoff.candidateCount() + " rejected="
+                        + handoff.rejectedCount() : " reason=" + quoted(handoff.detail())));
     }
 
     /** Logs the start of the server mode with the settings an operator needs to read the later lines. */

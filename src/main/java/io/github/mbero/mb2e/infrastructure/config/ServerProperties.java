@@ -16,7 +16,8 @@ public record ServerProperties(
         @DefaultValue Target target,
         @DefaultValue Webhook webhook,
         @DefaultValue Git git,
-        @DefaultValue Dashboard dashboard) {
+        @DefaultValue Dashboard dashboard,
+        @DefaultValue Video video) {
 
     /** The default of each setting that the launcher also needs; one literal for both. */
     public static final String DEFAULT_WORKSPACE = "/var/lib/mb2e";
@@ -47,6 +48,14 @@ public record ServerProperties(
             Secret clientSecret, @DefaultValue("https://github.com") String githubUrl,
             @DefaultValue("https://api.github.com") String githubApiUrl,
             @DefaultValue(DEFAULT_DASHBOARD_FILES) String files) {
+    }
+
+    /** The queue that receives the video snapshots when the operator sets no other name. */
+    public static final String DEFAULT_VIDEO_QUEUE = "mb2e.video.snapshots";
+
+    /** The hand-over of the video candidates to the video engine: the broker, its login and the queue. */
+    public record Video(@DefaultValue("false") boolean enabled, String brokerUrl, String brokerUser,
+            Secret brokerPassword, @DefaultValue(DEFAULT_VIDEO_QUEUE) String queue) {
     }
 
     /** The author of the target commits and the time budget of a network command. */
