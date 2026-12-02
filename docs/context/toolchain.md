@@ -2,7 +2,7 @@
 title: Toolchain
 type: context
 status: draft
-updated: 2026-11-28
+updated: 2026-12-02
 sources:
   - pom.xml
   - README.md
@@ -25,7 +25,7 @@ root, because `pom.xml` and `application_local_paths.yaml` are there.
 | Run locally | `java -jar target/mb2e.jar run` | **Writes into the Pages repository.** |
 | Unit tests | `mvn test` | |
 | Test coverage | `mvn -q clean verify` | JaCoCo writes `target/site/jacoco/index.html`; the build fails below 90 % of lines or 75 % of branches (`pom.xml`, plugin `jacoco-maven-plugin`) |
-| Integration tests | n/a | No separate integration test phase exists in `pom.xml` |
+| Integration / end-to-end tests | `mvn test` | No separate phase in `pom.xml`. `CliEndToEndTest` starts the CLI as a separate Java process on a temporary vault and git target; `ServerModeEndToEndTest` and `DashboardLoginEndToEndTest` start the real server |
 | Lint / format | n/a | No lint or format plugin exists in `pom.xml` |
 | Knowledge-base check | `bootstrap/check.sh` | Run in the knowledge base root, before you open a pull request |
 | Knowledge-base index | `bootstrap/check.sh --index` | Run after you add, rename, or retitle a document |

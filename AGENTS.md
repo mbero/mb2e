@@ -146,7 +146,7 @@ wrapper, if one exists, lives in the folder of that tool, for example
 | Server mode (container) | `cp .env.example .env && docker compose up -d --build` |
 | Unit tests | `mvn test` |
 | Test coverage | `mvn -q clean verify` (JaCoCo minimum: 90 % lines, 75 % branches); UI: `npx ng test --watch=false --coverage` in `ui/` |
-| Integration tests | `n/a` |
+| Integration / end-to-end tests | part of `mvn test`: `CliEndToEndTest`, `ServerModeEndToEndTest`, `DashboardLoginEndToEndTest` |
 | Lint / format | `n/a` |
 | Knowledge-base check | `bootstrap/check.sh` |
 | Knowledge-base index | `bootstrap/check.sh --index` |

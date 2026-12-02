@@ -2,7 +2,7 @@
 title: Development conventions
 type: context
 status: draft
-updated: 2026-11-26
+updated: 2026-12-02
 sources:
   - pom.xml
   - src/main/java/io/github/mbero/mb2e/domain/service/BuildService.java
@@ -96,7 +96,7 @@ See [`architecture.md`](architecture.md) for the evidence.
 |---|---|---|---|
 | Unit | JUnit 5, AssertJ | `<ClassUnderTest>Test` | `mvn test` |
 | Spring context | `@SpringBootTest`, same phase as the unit tests | `Mb2eApplicationTest` | `mvn test` |
-| Integration | n/a | | n/a |
+| End-to-end | JUnit 5, a separate Java process or a real server, `@TempDir`, the git program | `<Area>EndToEndTest` (`CliEndToEndTest`, `ServerModeEndToEndTest`) | `mvn test` |
 
 **Rules:**
 
