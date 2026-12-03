@@ -145,6 +145,8 @@ mb2e:
   inline-tags: false     # true = a #blog-ready in the body counts too
   default-note: about    # the note the site opens on (empty = the first note)
   force: false           # true = a Pages remote that looks wrong is only a warning
+  video:
+    tag: video-ready     # the second tag a published note needs for a video
   log:
     file: ""             # optional log file; empty = no file
 ```
@@ -166,6 +168,7 @@ Command-line arguments **never** change the configuration. `--mb2e.vault.path=..
 | `build` | Selects the tagged notes, renders them and assembles the site **in memory**. It writes nothing, anywhere, and tells you what it found. |
 | `publish` | Does the same build, then mirrors the site into the Pages repo. It prints the git commands at the end but never runs them. |
 | `run` | `build` → `publish`, with one report that has a `build` and a `publish` section. It stops at the first refusal. |
+| `video --dry-run` | Lists the notes that qualify for a narrated video (they carry `blog-ready` **and** `video-ready` and valid `video.*` settings) and every `video-ready` note that does not, with the reason. It writes nothing and makes no video yet. |
 | `usage`, `help` | Cheat sheets. |
 
 Every working command accepts two flags:
@@ -173,7 +176,7 @@ Every working command accepts two flags:
 - `--dry-run` shows what would happen and writes nothing.
 - `--json` prints one JSON object on stdout, which is handy for scripts.
 
-`run` also takes `--no-publish`, which makes it do the same as `build`.
+`run` also takes `--no-publish`, which makes it do the same as `build`. `video` needs `--dry-run` for now; see [`docs/knowledge/video-mode.md`](docs/knowledge/video-mode.md) for the `video.*` settings.
 
 Exit codes: **0** means success, **1** means refused. The refusal message tells you exactly what's wrong, for example which folder is missing.
 
@@ -411,6 +414,10 @@ Settings are `MB2E_*` environment variables. A secret may come from a file: set 
 | `MB2E_FORCE` | no | `false` | Set `true` when the target is not `<owner>/<owner>.github.io`. |
 | `MB2E_COMMIT_MESSAGE` | no | `chore(content): refresh Knowledge Hub` | One line. The body of the commit names the source commit. |
 | `MB2E_LOG_FILE` | no | empty | An extra file for the step lines and stack traces. |
+| `MB2E_VIDEO_TAG` | no | `video-ready` | The second tag a published note needs for a video. |
+| `MB2E_VIDEO_BROKER_URL` | no | empty | `tcp://host:61616` of the ActiveMQ Artemis broker of [mbve](https://github.com/mbero/mbve). Empty switches the video hand-over off. |
+| `MB2E_VIDEO_BROKER_USER`, `MB2E_VIDEO_BROKER_PASSWORD` | no | empty | The broker login; set both or neither. The password may come from `MB2E_VIDEO_BROKER_PASSWORD_FILE`. |
+| `MB2E_VIDEO_QUEUE` | no | `mb2e.video.snapshots` | The queue that receives one snapshot of the video candidates after each deployment. |
 
 Tokens: set `MB2E_GITHUB_TOKEN`, or both `MB2E_SOURCE_TOKEN` and `MB2E_TARGET_TOKEN`. The token reaches git through the process environment only; it is never in a URL, an argument, `.git/config` or a log line.
 

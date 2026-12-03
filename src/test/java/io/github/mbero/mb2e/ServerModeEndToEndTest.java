@@ -5,6 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.mbero.mb2e.domain.model.Deployment;
 import io.github.mbero.mb2e.domain.port.out.DeploymentHistory;
+import jakarta.jms.JMSConsumer;
+import jakarta.jms.JMSContext;
+import jakarta.jms.Message;
+import jakarta.jms.TextMessage;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -23,6 +27,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.apache.activemq.artemis.core.config.impl.ConfigurationImpl;
+import org.apache.activemq.artemis.core.server.embedded.EmbeddedActiveMQ;
+import org.apache.activemq.artemis.jms.client.ActiveMQConnectionFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
@@ -37,7 +44,8 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * A signed webhook to a commit in a bare target repository: the real server context, real git, and two bare
- * repositories reached by {@code file://} URLs. The tests share one running server and run in order.
+ * repositories reached by {@code file://} URLs, and an embedded broker for the video hand-over. The tests share one
+ * running server and run in order.
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class ServerModeEndToEndTest {
@@ -46,6 +54,8 @@ class ServerModeEndToEndTest {
     private static final String SUBJECT = "chore(content): refresh Knowledge Hub";
     private static final Pattern FINISHED = Pattern.compile("\"finishedAt\":\"([^\"]+)\"");
     private static final Pattern OUTCOME = Pattern.compile("\"outcome\":\"([a-z_]+)\"");
+    private static final String VIDEO_NOTE = "---\ntags: [blog-ready, video-ready]\nvideo.lang: en\nvideo.revision: 2\n"
+            + "---\n# MCP\n\nMCP connects tools.\n";
 
     @TempDir
     static Path temp;
@@ -54,6 +64,8 @@ class ServerModeEndToEndTest {
     private static Path targetBare;
     private static Path sourceWork;
     private static int port;
+    private static int brokerPort;
+    private static EmbeddedActiveMQ broker;
     private static ConfigurableApplicationContext context;
     private static final HttpClient HTTP = HttpClient.newHttpClient();
     private static String lastFinished = "";
@@ -89,6 +101,10 @@ class ServerModeEndToEndTest {
         sourceWork = temp.resolve("source-work");
         git(temp, "clone", "-q", sourceBare.toUri().toString(), sourceWork.toString());
         Files.writeString(sourceWork.resolve("about.md"), note("About", true), StandardCharsets.UTF_8);
+        Files.createDirectories(sourceWork.resolve("ai"));
+        Files.writeString(sourceWork.resolve("ai/mcp.md"), VIDEO_NOTE, StandardCharsets.UTF_8);
+        Files.writeString(sourceWork.resolve("plan.md"), "---\ntags: [video-ready]\nvideo.revision: 1\n---\n"
+                + "Secret plan.\n", StandardCharsets.UTF_8);
         git(sourceWork, "add", "-A");
         git(sourceWork, "commit", "-q", "-m", "first note");
         git(sourceWork, "push", "-q", "origin", "HEAD:refs/heads/main");
@@ -114,6 +130,13 @@ class ServerModeEndToEndTest {
         env.put("MB2E_DB_USER", TestDatabase.user());
         env.put("MB2E_DB_PASSWORD", TestDatabase.password());
         env.put("MB2E_DB_SCHEMA", TestDatabase.newSchema());
+        try (ServerSocket free = new ServerSocket(0)) {
+            brokerPort = free.getLocalPort();
+        }
+        broker = new EmbeddedActiveMQ().setConfiguration(new ConfigurationImpl().setPersistenceEnabled(false)
+                .setSecurityEnabled(false).addAcceptorConfiguration("tcp", "tcp://127.0.0.1:" + brokerPort));
+        broker.start();
+        env.put("MB2E_VIDEO_BROKER_URL", "tcp://127.0.0.1:" + brokerPort);
         Map<String, Object> properties = new HashMap<>(ServerEnvironment.properties(env, path -> null));
         // ServerEnvironment refuses a file URL, so the test sets the two URLs after the validation; the
         // repository name that webhooks carry still comes from the https URL above.
@@ -130,9 +153,12 @@ class ServerModeEndToEndTest {
     }
 
     @AfterAll
-    static void stopServer() {
+    static void stopServer() throws Exception {
         if (context != null) {
             context.close();
+        }
+        if (broker != null) {
+            broker.stop();
         }
     }
 
@@ -211,6 +237,22 @@ class ServerModeEndToEndTest {
 
     @Test
     @Order(2)
+    void theDeploymentPutsOneSnapshotWithTheVideoCandidateOnTheQueue() throws Exception {
+        try (ActiveMQConnectionFactory factory = new ActiveMQConnectionFactory("tcp://127.0.0.1:" + brokerPort);
+                JMSContext jms = factory.createContext();
+                JMSConsumer consumer = jms.createConsumer(jms.createQueue("mb2e.video.snapshots"))) {
+            Message message = consumer.receive(10_000);
+            assertThat(message).as("one snapshot after the deployment").isInstanceOf(TextMessage.class);
+            String body = ((TextMessage) message).getText();
+            assertThat(body).contains("\"schemaVersion\":1", "\"note\":\"ai/mcp.md\"", "\"revision\":2",
+                    "\"text\":\"# MCP\\n\\nMCP connects tools.\"", "\"note\":\"plan.md\"")
+                    .doesNotContain("Secret plan", "Body of About");
+            assertThat(consumer.receive(500)).as("only one snapshot for one deployment").isNull();
+        }
+    }
+
+    @Test
+    @Order(3)
     void aSecondPushWithNoSourceChangeIsUpToDateAndAddsNoCommit() throws Exception {
         int before = targetCommits();
         assertThat(push(git(sourceWork, "rev-parse", "HEAD"))).isEqualTo(202);
@@ -219,7 +261,7 @@ class ServerModeEndToEndTest {
     }
 
     @Test
-    @Order(3)
+    @Order(4)
     void aNoteWithNonAsciiNameAppearsInTheSite() throws Exception {
         String after = sourceCommit("add a note with Polish letters", "zażółć.md",
                 note("Zażółć gęślą jaźń", true));
@@ -229,7 +271,7 @@ class ServerModeEndToEndTest {
     }
 
     @Test
-    @Order(4)
+    @Order(5)
     void tenParallelPushesGiveTenAcceptedAnswersAndAtMostTwoMoreCommits() throws Exception {
         String after = sourceCommit("change the about note", "about.md", note("About again", true));
         int before = targetCommits();
@@ -253,9 +295,10 @@ class ServerModeEndToEndTest {
     }
 
     @Test
-    @Order(5)
+    @Order(6)
     void removingEveryTagIsRefusedAndTheTargetStaysAsItIs() throws Exception {
         sourceCommit("untag the about note", "about.md", note("About", false));
+        sourceCommit("untag the video note", "ai/mcp.md", note("MCP", false));
         String after = sourceCommit("untag the polish note", "zażółć.md", note("Zażółć", false));
         int before = targetCommits();
         String head = git(targetBare, "rev-parse", "main");
@@ -272,7 +315,7 @@ class ServerModeEndToEndTest {
     }
 
     @Test
-    @Order(6)
+    @Order(7)
     void everyRunIsInTheDatabaseHistoryAndWithoutTheDashboardVariablesNoApiExists() throws Exception {
         List<Deployment> newest = context.getBean(DeploymentHistory.class).newest(500);
         assertThat(newest).first().extracting(Deployment::outcome).isEqualTo("refused");
@@ -286,13 +329,15 @@ class ServerModeEndToEndTest {
     }
 
     @Test
-    @Order(7)
+    @Order(8)
     void theLogFileHasTheStartLineOneLinePerDeliveryAndNoSecret() throws Exception {
         String log = Files.readString(temp.resolve("mb2e.log"));
         assertThat(log).contains("step=start outcome=started port=" + port + " source=me/notes@main"
-                + " target=me/me.github.io@main syncOnStart=false pollSeconds=0 dashboard=off");
+                + " target=me/me.github.io@main syncOnStart=false pollSeconds=0 dashboard=off"
+                + " video=on queue=mb2e.video.snapshots");
         assertThat(log.lines().filter(line -> line.contains("step=webhook outcome=")).count()).isGreaterThanOrEqualTo(14);
-        assertThat(log).contains("step=webhook outcome=queued delivery=", "step=deploy outcome=deployed")
+        assertThat(log).contains("step=webhook outcome=queued delivery=", "step=deploy outcome=deployed",
+                        "step=video-handoff outcome=sent traceId=")
                 .doesNotContain(SECRET, "unused-for-file-urls");
     }
 }

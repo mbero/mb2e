@@ -2,7 +2,7 @@
 title: Glossary
 type: context
 status: draft
-updated: 2026-11-25
+updated: 2026-12-02
 sources:
   - README.md
   - src/main/java/io/github/mbero/mb2e/domain/model/Vault.java
@@ -56,6 +56,12 @@ a finding — record it and name both.
 | Twin | A target file whose name differs from a site file only in letter case or Unicode form. | `PublishService.rewriteTwin` | |
 | One-shot mode | A run with a command on the command line. It prints no banner. | `OneShotRunner` | Interactive shell, script mode |
 | Script mode | A run with one argument `@file`. mb2e reads the commands from the file. | `ArgumentGuard.isScriptMode` | One-shot mode |
+| Video tag | The second tag a selected note needs to qualify for a video. The default is `video-ready`. | `mb2e.video.tag`, `VideoService` | Selection tag |
+| Video candidate | A note with the selection tag, the video tag and valid video settings. | `VideoReport.Candidate` | Selected note |
+| Video settings | The front matter keys `video.lang`, `video.length`, `video.voice`, `video.revision`. | `VideoSettings` | The site front matter keys |
+| Video revision | The number in `video.revision`. Only a new number makes a new video. | `VideoReport.Candidate.revision` | A git revision |
+| Video snapshot | One message with all video candidates and their text, sent to mbve after a deployment. | `VideoSnapshot` | A git snapshot |
+| Video hand-over | Building and sending the video snapshot. | `VideoHandoffService`, `step=video-handoff` | Rendering a video (mbve) |
 
 ## Rules
 

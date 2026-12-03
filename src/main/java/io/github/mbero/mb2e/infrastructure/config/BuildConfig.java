@@ -9,6 +9,7 @@ import io.github.mbero.mb2e.domain.model.ConfiguredPaths;
 import io.github.mbero.mb2e.domain.port.in.BuildUseCase;
 import io.github.mbero.mb2e.domain.port.in.PipelineUseCase;
 import io.github.mbero.mb2e.domain.port.in.PublishUseCase;
+import io.github.mbero.mb2e.domain.port.in.VideoUseCase;
 import io.github.mbero.mb2e.domain.port.out.GitRepository;
 import io.github.mbero.mb2e.domain.port.out.PublishTarget;
 import io.github.mbero.mb2e.domain.port.out.SiteSource;
@@ -16,6 +17,7 @@ import io.github.mbero.mb2e.domain.port.out.VaultReader;
 import io.github.mbero.mb2e.domain.service.BuildService;
 import io.github.mbero.mb2e.domain.service.PipelineService;
 import io.github.mbero.mb2e.domain.service.PublishService;
+import io.github.mbero.mb2e.domain.service.VideoService;
 import java.nio.file.Path;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -54,6 +56,11 @@ public class BuildConfig {
     BuildUseCase buildUseCase(VaultReader vault, SiteSource site, ConfiguredPaths paths, Mb2eProperties properties) {
         return new BuildService(vault, site, paths, properties.tag(), properties.inlineTags(),
                 properties.defaultNote());
+    }
+
+    @Bean
+    VideoUseCase videoUseCase(VaultReader vault, ConfiguredPaths paths, Mb2eProperties properties) {
+        return new VideoService(vault, paths, properties.tag(), properties.video().tag(), properties.inlineTags());
     }
 
     @Bean

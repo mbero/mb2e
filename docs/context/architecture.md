@@ -2,7 +2,7 @@
 title: Architecture
 type: context
 status: draft
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - README.md
   - src/main/java/io/github/mbero/mb2e/Mb2eApplication.java
@@ -48,8 +48,8 @@ mb2e is one jar with two modes. The CLI is a one-shot program: it starts no web 
 
 | Boundary | What crosses it | Contract | Where it is defined |
 |---|---|---|---|
-| User → shell | Command words and the options `--json`, `--dry-run`, `--no-publish` | Spring Shell commands | `adapter/in/shell/BuildCommand.java:25`, `RunCommand.java:25`, `UsageCommand.java:14-32` |
-| Shell → domain | A dry-run flag in, a report record out | Java interfaces | `domain/port/in/BuildUseCase.java`, `PublishUseCase.java`, `PipelineUseCase.java` |
+| User → shell | Command words and the options `--json`, `--dry-run`, `--no-publish` | Spring Shell commands | `adapter/in/shell/BuildCommand.java:25`, `RunCommand.java:25`, `VideoCommand.java`, `UsageCommand.java:14-32` |
+| Shell → domain | A dry-run flag in, a report record out | Java interfaces | `domain/port/in/BuildUseCase.java`, `PublishUseCase.java`, `PipelineUseCase.java`, `VideoUseCase.java` |
 | Domain → vault | Note bytes and attachment paths | Java interface, read only | `domain/port/out/VaultReader.java` |
 | Domain → template | Template files | Java interface, read only | `domain/port/out/SiteSource.java` |
 | Domain → publication target | File writes and deletes | Java interface | `domain/port/out/PublishTarget.java` |
@@ -104,6 +104,8 @@ java -jar mb2e.jar run
             ├─ apply the plan, unless dry run → FilePublishTarget  (:109, :282-289)
             └─ report with the three git commands                  (:311-316)
 ```
+
+`video --dry-run` runs only `VideoService`: it reads the vault through `VaultReader`, keeps the notes with both tags, reads their `video.*` keys (`VideoSettings`) and returns a `VideoReport`.
 
 `build` runs only `BuildService`. `publish` runs `BuildService`, then `PublishService` (`PublishService.java:72-79`).
 

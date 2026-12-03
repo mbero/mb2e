@@ -21,10 +21,11 @@ class Mb2eApplicationTest {
     @Autowired
     CommandCatalog catalog;
 
-    /** Help, usage and exit, and the three working commands. */
+    /** Help, usage and exit, the three working commands, and the video selection. */
     @Test
     void theShellOffersOnlyTheCommandsThatExist() {
-        assertThat(catalog.getRegistrations().keySet()).containsExactlyInAnyOrder("help", "usage", "exit", "run", "build", "publish");
+        assertThat(catalog.getRegistrations().keySet())
+                .containsExactlyInAnyOrder("help", "usage", "exit", "run", "build", "publish", "video");
     }
 
     @Test
@@ -49,7 +50,7 @@ class Mb2eApplicationTest {
             if (name.equals("run")) {
                 assertThat(registration.getOptions().stream().flatMap(o -> java.util.Arrays.stream(o.getLongNames())))
                         .containsExactlyInAnyOrder("json", "dry-run", "no-publish");
-            } else if (name.equals("build") || name.equals("publish")) {
+            } else if (name.equals("build") || name.equals("publish") || name.equals("video")) {
                 assertThat(registration.getOptions().stream().flatMap(o -> java.util.Arrays.stream(o.getLongNames())))
                         .containsExactlyInAnyOrder("json", "dry-run");
             } else {

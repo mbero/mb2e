@@ -308,4 +308,48 @@ class ServerEnvironmentTest {
             assertThatThrownBy(() -> properties(env)).as(login).hasMessageContaining("one GitHub login");
         }
     }
+
+    @Test
+    void withoutABrokerTheHandoffIsOffAndTheVideoTagStillHasItsDefault() {
+        Map<String, Object> p = properties(complete());
+        assertThat(p).containsEntry("mb2e.server.video.enabled", false).containsEntry("mb2e.video.tag", "video-ready")
+                .doesNotContainKey("mb2e.server.video.broker-url");
+    }
+
+    @Test
+    void aBrokerSwitchesTheHandoffOnWithTheDefaultQueueAndItsLogin() {
+        Map<String, String> env = complete();
+        env.put("MB2E_VIDEO_BROKER_URL", "tcp://artemis:61616");
+        env.put("MB2E_VIDEO_TAG", "clip");
+        Map<String, Object> open = properties(env);
+        assertThat(open).containsEntry("mb2e.server.video.enabled", true)
+                .containsEntry("mb2e.server.video.broker-url", "tcp://artemis:61616")
+                .containsEntry("mb2e.server.video.queue", "mb2e.video.snapshots").containsEntry("mb2e.video.tag", "clip")
+                .doesNotContainKey("mb2e.server.video.broker-user");
+
+        env.put("MB2E_VIDEO_BROKER_USER", "mb2e");
+        env.put("MB2E_VIDEO_BROKER_PASSWORD", "broker-password");
+        env.put("MB2E_VIDEO_QUEUE", "notes.videos");
+        assertThat(properties(env)).containsEntry("mb2e.server.video.broker-user", "mb2e")
+                .containsEntry("mb2e.server.video.broker-password", "broker-password")
+                .containsEntry("mb2e.server.video.queue", "notes.videos");
+    }
+
+    @Test
+    void aWrongBrokerSettingIsRefusedByNameWithoutShowingThePassword() {
+        Map<String, String> env = complete();
+        env.put("MB2E_VIDEO_BROKER_URL", "http://artemis:8161");
+        assertThatThrownBy(() -> properties(env)).isInstanceOf(Mb2eEnvironment.Refused.class)
+                .hasMessage("MB2E_VIDEO_BROKER_URL must look like tcp://host:61616.");
+
+        env.put("MB2E_VIDEO_BROKER_URL", "tcp://[::1]:61616");
+        env.put("MB2E_VIDEO_BROKER_PASSWORD", "broker-password");
+        assertThatThrownBy(() -> properties(env)).isInstanceOf(Mb2eEnvironment.Refused.class)
+                .hasMessage("Set both MB2E_VIDEO_BROKER_USER and MB2E_VIDEO_BROKER_PASSWORD, or neither.");
+
+        env.put("MB2E_VIDEO_BROKER_USER", "mb2e");
+        env.put("MB2E_VIDEO_QUEUE", "bad queue");
+        assertThatThrownBy(() -> properties(env)).isInstanceOf(Mb2eEnvironment.Refused.class)
+                .hasMessageStartingWith("MB2E_VIDEO_QUEUE must be one queue name").hasMessageNotContaining("broker-password");
+    }
 }

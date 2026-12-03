@@ -9,6 +9,7 @@ import io.github.mbero.mb2e.adapter.in.shell.PublishCommand;
 import io.github.mbero.mb2e.adapter.in.shell.RefusalReporter;
 import io.github.mbero.mb2e.adapter.in.shell.RunCommand;
 import io.github.mbero.mb2e.adapter.in.shell.UsageCommand;
+import io.github.mbero.mb2e.adapter.in.shell.VideoCommand;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.beans.factory.support.AbstractBeanDefinition;
@@ -32,7 +33,7 @@ import org.springframework.shell.result.GenericResultHandlerService;
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "mb2e.mode", havingValue = "cli", matchIfMissing = true)
 @EnableCommand({UsageCommand.class, HelpCommand.class, ExitCommand.class, BuildCommand.class, PublishCommand.class,
-        RunCommand.class})
+        RunCommand.class, VideoCommand.class})
 public class ShellConfig {
 
     /**

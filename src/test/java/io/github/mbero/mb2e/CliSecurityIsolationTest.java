@@ -34,12 +34,13 @@ class CliSecurityIsolationTest {
 
     @Test
     void theServerExcludesAllWebSecurityWithoutTheDashboardAndOnlyBootLoginBeansWithIt() {
+        String broker = "," + Mb2eEnvironment.BROKER_AUTO_CONFIGURATION;
         assertThat(Mb2eEnvironment.forServer(null, Map.of("mb2e.server.dashboard.enabled", false))
-                .getProperty(Mb2eEnvironment.EXCLUDE)).isEqualTo(Mb2eEnvironment.SECURITY_AUTO_CONFIGURATION);
+                .getProperty(Mb2eEnvironment.EXCLUDE)).isEqualTo(Mb2eEnvironment.SECURITY_AUTO_CONFIGURATION + broker);
         assertThat(Mb2eEnvironment.forServer(null, Map.of("mb2e.server.dashboard.enabled", true))
-                .getProperty(Mb2eEnvironment.EXCLUDE)).isEqualTo(Mb2eEnvironment.LOGIN_AUTO_CONFIGURATION)
+                .getProperty(Mb2eEnvironment.EXCLUDE)).isEqualTo(Mb2eEnvironment.LOGIN_AUTO_CONFIGURATION + broker)
                 .doesNotContain("servlet.SecurityAutoConfiguration");
         assertThat(Mb2eEnvironment.create(null).getProperty(Mb2eEnvironment.EXCLUDE))
-                .isEqualTo(Mb2eEnvironment.SECURITY_AUTO_CONFIGURATION);
+                .isEqualTo(Mb2eEnvironment.SECURITY_AUTO_CONFIGURATION + broker);
     }
 }

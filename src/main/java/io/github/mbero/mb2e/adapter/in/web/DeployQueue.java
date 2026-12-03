@@ -13,6 +13,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import org.springframework.beans.factory.DisposableBean;
 
 /**
@@ -46,6 +47,7 @@ public class DeployQueue implements DeployTrigger, LatestDeploy, DisposableBean 
     private final DeploymentHistory history;
     private final StepLog log;
     private final Duration shutdownWait;
+    private final Consumer<DeployReport> afterRun;
     private final ThreadPoolExecutor executor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
             new ArrayBlockingQueue<>(1), runnable -> {
                 Thread thread = new Thread(runnable, "mb2e-deploy");
@@ -56,10 +58,18 @@ public class DeployQueue implements DeployTrigger, LatestDeploy, DisposableBean 
     private volatile boolean running;
 
     public DeployQueue(DeployUseCase deploy, DeploymentHistory history, StepLog log, Duration shutdownWait) {
+        this(deploy, history, log, shutdownWait, report -> {
+        });
+    }
+
+    /** Also hands each finished report to {@code afterRun}, outside the run; its failure is only logged. */
+    public DeployQueue(DeployUseCase deploy, DeploymentHistory history, StepLog log, Duration shutdownWait,
+            Consumer<DeployReport> afterRun) {
         this.deploy = deploy;
         this.history = history;
         this.log = log;
         this.shutdownWait = shutdownWait;
+        this.afterRun = afterRun;
     }
 
     @Override
@@ -106,6 +116,11 @@ public class DeployQueue implements DeployTrigger, LatestDeploy, DisposableBean 
         Instant finishedAt = Instant.now();
         last = new Last(report, finishedAt);
         remember(Deployment.of(report, finishedAt));
+        try {
+            afterRun.accept(report);
+        } catch (RuntimeException failure) {
+            log.failure("video-handoff", failure);
+        }
     }
 
     /** A failed report for a run that ended with an exception, so the history and the health answer show it. */

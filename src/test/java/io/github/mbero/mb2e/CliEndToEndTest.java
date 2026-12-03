@@ -171,6 +171,29 @@ class CliEndToEndTest {
     }
 
     @Test
+    void videoDryRunListsTheCandidatesAndRejectedNotesWithoutTheirContentAndWritesNothing() throws Exception {
+        write(vault.resolve("ai/mcp.md"), "---\ntitle: MCP\ntags: [blog-ready, video-ready]\nvideo.lang: en\n"
+                + "video.length: short\nvideo.revision: 2\n---\nPublic text.\n");
+        write(vault.resolve("private/plan.md"), "---\ntitle: Plan\ntags: [video-ready]\nvideo.revision: 1\n---\n"
+                + "Secret plan.\n");
+        Map<String, String> vaultBefore = snapshot(vault);
+        Run run = mb2e("video", "--dry-run", "--json");
+        assertThat(run.exit()).as(run.err()).isZero();
+        assertThat(run.out().strip()).startsWith("{\"outcome\":\"ok\"").contains("\"scannedCount\":5",
+                "\"candidates\":[{\"note\":\"ai/mcp.md\",\"lang\":\"en\",\"length\":\"short\",\"voice\":null,"
+                        + "\"revision\":2}]",
+                "\"rejected\":[{\"note\":\"private/plan.md\",\"reason\":\"not on the site: the note does not carry"
+                        + " the tag 'blog-ready'\"}]")
+                .doesNotContain("Secret plan", "Public text");
+        assertThat(snapshot(vault)).isEqualTo(vaultBefore);
+        assertThat(snapshot(target)).isEmpty();
+
+        Run withoutDryRun = mb2e("video");
+        assertThat(withoutDryRun.exit()).isEqualTo(1);
+        assertThat(withoutDryRun.err()).contains("works only with --dry-run");
+    }
+
+    @Test
     void aTargetWithAWrongRemoteIsRefusedBeforeAnyWrite() throws Exception {
         git(target, "remote", "set-url", "origin", "https://github.com/owner/notes.git");
         Run run = mb2e("run");

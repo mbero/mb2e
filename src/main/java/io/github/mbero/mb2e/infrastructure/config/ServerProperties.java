@@ -17,7 +17,8 @@ public record ServerProperties(
         @DefaultValue Webhook webhook,
         @DefaultValue Git git,
         @DefaultValue Dashboard dashboard,
-        @DefaultValue Database database) {
+        @DefaultValue Database database,
+        @DefaultValue Video video) {
 
     /** The default of each setting that the launcher also needs; one literal for both. */
     public static final String DEFAULT_WORKSPACE = "/var/lib/mb2e";
@@ -54,6 +55,14 @@ public record ServerProperties(
     /** The PostgreSQL database of the deployment history; mb2e uses only its own schema. */
     public record Database(String url, String user, Secret password,
             @DefaultValue(DEFAULT_DB_SCHEMA) String schema) {
+    }
+
+    /** The queue that receives the video snapshots when the operator sets no other name. */
+    public static final String DEFAULT_VIDEO_QUEUE = "mb2e.video.snapshots";
+
+    /** The hand-over of the video candidates to the video engine: the broker, its login and the queue. */
+    public record Video(@DefaultValue("false") boolean enabled, String brokerUrl, String brokerUser,
+            Secret brokerPassword, @DefaultValue(DEFAULT_VIDEO_QUEUE) String queue) {
     }
 
     /** The author of the target commits and the time budget of a network command. */

@@ -224,4 +224,25 @@ class DeployQueueTest {
     private static void awaitIdle(DeployQueue queue) throws InterruptedException {
         Thread.sleep(200);
     }
+
+    @Test
+    void eachFinishedRunIsHandedToTheAfterRunHookAndItsFailureIsOnlyLogged() throws Exception {
+        blockFirst = false;
+        List<String> handed = Collections.synchronizedList(new ArrayList<>());
+        CountDownLatch first = new CountDownLatch(1);
+        CountDownLatch both = new CountDownLatch(2);
+        DeployQueue queue = new DeployQueue(fake, history, new StepLog(""), Duration.ofSeconds(10), report -> {
+            handed.add(report.outcome());
+            first.countDown();
+            both.countDown();
+            throw new IllegalStateException("video queue broken");
+        });
+        queue.submit("first");
+        assertThat(first.await(5, TimeUnit.SECONDS)).isTrue();
+        queue.submit("second");
+        assertThat(both.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(handed).containsExactly(DeployReport.UP_TO_DATE, DeployReport.UP_TO_DATE);
+        assertThat(recorded).hasSize(2);
+        queue.destroy();
+    }
 }

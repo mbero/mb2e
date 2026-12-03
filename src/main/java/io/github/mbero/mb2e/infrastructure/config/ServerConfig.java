@@ -6,6 +6,7 @@ import io.github.mbero.mb2e.adapter.in.web.DeployQueue;
 import io.github.mbero.mb2e.adapter.in.web.GithubWebhookController;
 import io.github.mbero.mb2e.adapter.in.web.HealthController;
 import io.github.mbero.mb2e.adapter.in.web.PollScheduler;
+import io.github.mbero.mb2e.adapter.in.web.VideoQueue;
 import io.github.mbero.mb2e.adapter.in.web.WebRoutes;
 import io.github.mbero.mb2e.adapter.in.web.WebhookSettings;
 import io.github.mbero.mb2e.adapter.out.external.GitCredentials;
@@ -20,6 +21,7 @@ import io.github.mbero.mb2e.domain.service.DeployService;
 import java.nio.file.Path;
 import java.time.Duration;
 import org.postgresql.ds.PGSimpleDataSource;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
@@ -98,9 +100,12 @@ public class ServerConfig {
         return new PostgresDeploymentHistory(database, DashboardApiController.MAX_LIMIT);
     }
 
+    /** Hands each finished deployment to the video queue when one exists; the deploy run never waits for it. */
     @Bean
-    DeployQueue deployQueue(DeployUseCase deploy, DeploymentHistory history, StepLog log) {
-        return new DeployQueue(deploy, history, log, SHUTDOWN_WAIT);
+    DeployQueue deployQueue(DeployUseCase deploy, DeploymentHistory history, StepLog log,
+            ObjectProvider<VideoQueue> videos) {
+        return new DeployQueue(deploy, history, log, SHUTDOWN_WAIT,
+                report -> videos.ifAvailable(queue -> queue.afterDeploy(report)));
     }
 
     @Bean
@@ -136,7 +141,8 @@ public class ServerConfig {
                     + " source=" + properties.source().repository() + "@" + properties.source().branch()
                     + " target=" + properties.target().repository() + "@" + properties.target().branch()
                     + " syncOnStart=" + properties.syncOnStart() + " pollSeconds=" + properties.pollIntervalSeconds()
-                    + " dashboard=" + (properties.dashboard().enabled() ? "on" : "off"));
+                    + " dashboard=" + (properties.dashboard().enabled() ? "on" : "off")
+                    + " video=" + (properties.video().enabled() ? "on queue=" + properties.video().queue() : "off"));
             if (properties.syncOnStart()) {
                 queue.submit("startup");
             }
