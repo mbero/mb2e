@@ -2,7 +2,7 @@
 title: Server mode — how a push becomes a deployed site
 type: knowledge
 status: current
-updated: 2026-11-28
+updated: 2026-12-02
 sources:
   - src/main/java/io/github/mbero/mb2e/ServerLauncher.java
   - src/main/java/io/github/mbero/mb2e/ServerEnvironment.java
@@ -12,7 +12,7 @@ sources:
   - src/main/java/io/github/mbero/mb2e/adapter/in/web/DashboardFiles.java
   - src/main/java/io/github/mbero/mb2e/adapter/in/log/StepLog.java
   - Dockerfile
-  - src/main/java/io/github/mbero/mb2e/adapter/out/persistence/SqliteDeploymentHistory.java
+  - src/main/java/io/github/mbero/mb2e/adapter/out/persistence/PostgresDeploymentHistory.java
   - src/main/java/io/github/mbero/mb2e/infrastructure/config/DashboardSecurityConfig.java
   - src/test/java/io/github/mbero/mb2e/DashboardLoginEndToEndTest.java
   - src/main/java/io/github/mbero/mb2e/domain/service/DeployService.java
@@ -43,7 +43,7 @@ tags: [server-mode, webhook, deploy]
 4. `DeployService` syncs the notes clone and the target clone, and runs the same pipeline as the CLI.
 5. If the site changed, it commits with the body `Source commit: <id>` and pushes. A rejected push is retried from a fresh sync, three times at most.
 6. The outcome is `deployed`, `up_to_date`, `refused` or `failed`. `GET /healthz` shows the last one.
-7. `DeployQueue` stores each finished run in `<workspace>/history.db` (newest 500). A history error is logged as `step=history` and never fails the run.
+7. `DeployQueue` stores each finished run in the table `deployments` of the PostgreSQL schema `mb2e` (newest 500). A history error is logged as `step=history` and never fails the run.
 
 Other facts:
 
@@ -53,7 +53,7 @@ Other facts:
 - Dashboard API (read-only): `GET /api/status` (state `idle`/`running`/`waiting`, uptime, repositories, site URL, `maxAttempts`) and `GET /api/deployments?limit=1..500` (default 50, newest first). A failure cause shows `<local path>` in place of the workspace or template path.
 - The dashboard exists only when `MB2E_DASHBOARD_ALLOWED_LOGIN`, `MB2E_DASHBOARD_OAUTH_CLIENT_ID` and `MB2E_DASHBOARD_OAUTH_CLIENT_SECRET` are all set; a partial set is refused at start. Without them the server starts no web security and `/api/*` answers `404`.
 - UI: the image builds `ui/` in a Node stage and copies the result to `/opt/mb2e/dashboard` (`MB2E_DASHBOARD_FILES`). `DashboardFiles` serves it under `/dashboard/`: a path without a file extension gets `index.html`, a missing or unreadable asset or a path outside the folder gets `404`. Hashed bundles are cached for a year, `index.html` never. The shell is public; it holds no data. Without a built UI the server logs one warning and `/dashboard/` answers `404`. The jar and the Maven build contain no Node and no UI files.
-- The image carries the native SQLite library in `/opt/mb2e/native` (`-Dorg.sqlite.lib.path`). The driver cannot load it from `/tmp`, which compose mounts `noexec`; without this the history fails with `NativeLibraryNotFoundException` (seen on 2026-11-26).
+- The database is required: `MB2E_DB_URL`, `MB2E_DB_USER`, `MB2E_DB_PASSWORD` (or `_FILE`), optional `MB2E_DB_SCHEMA`. At start-up Flyway migrates the schema; a database that cannot be reached or migrated stops the start. After the start each call opens one connection (5 s connect limit, 30 s socket limit).
 - `deploy/Caddyfile` is the example proxy: TLS, HSTS, a 25 MiB body limit, and a forward to `127.0.0.1:8080`. The service trusts `X-Forwarded-Proto` from a private address, so the OAuth callback address uses `https`.
 - Login: GitHub OAuth with no scope, for one login (case-insensitive). The optional `MB2E_DASHBOARD_ALLOWED_ID` also requires the numeric account id, which survives a rename of the login; without it a login that the owner gave up and someone else registered would pass. The GitHub token is dropped after the user name is read (`DiscardedClientRepository`). Another account is redirected to `/dashboard/denied?login=...` and gets no session.
 - Session cookie `mb2e_session`: `HttpOnly`, `Secure`, `SameSite=Lax`, idle limit 30 minutes, total limit 12 hours (`SessionLifetimeFilter`). Lax, not Strict: GitHub's redirect back to `/login/oauth2/code/github` is a cross-site navigation, and a Strict cookie would lose the login state.

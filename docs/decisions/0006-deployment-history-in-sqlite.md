@@ -1,12 +1,10 @@
 ---
 title: Keep the deployment history in one SQLite file on the workspace volume
 type: decision
-status: current
-updated: 2026-11-26
+status: superseded
+updated: 2026-12-02
 sources:
-  - src/main/java/io/github/mbero/mb2e/adapter/out/persistence/SqliteDeploymentHistory.java
   - src/main/java/io/github/mbero/mb2e/domain/port/out/DeploymentHistory.java
-  - src/main/resources/db/deployments.sql
   - Dockerfile
 tags: [server-mode, dashboard, persistence]
 ---
@@ -15,11 +13,11 @@ tags: [server-mode, dashboard, persistence]
 
 | Field | Value |
 |---|---|
-| Status | accepted |
+| Status | superseded |
 | Date | 2026-11-26 |
 | Deciders | Project owner |
 | Supersedes | none |
-| Superseded by | none |
+| Superseded by | [0015](0015-deployment-history-in-postgresql.md) |
 
 ## Context
 

@@ -2,7 +2,7 @@
 title: Local setup
 type: context
 status: draft
-updated: 2026-11-13
+updated: 2026-12-02
 sources:
   - README.md
   - pom.xml
@@ -32,6 +32,7 @@ Supported platforms: macOS and Linux (owner, 2026-11-13). Windows is not support
 | An Obsidian vault on disk | | `README.md:72` |
 | A site template folder | | The shipped one is `src/main/resources/template/mbs-blog` |
 | A local clone of a GitHub Pages repository | | `README.md:74` |
+| Docker (Docker Desktop or Rancher Desktop) | any recent | The tests of the server mode start PostgreSQL with Testcontainers |
 
 ## First run
 
@@ -89,6 +90,15 @@ The folder `.idea/` exists, and `.gitignore:2` excludes it. Import
 and 2 spaces for the other files.
 
 ## Known local traps
+
+### Testcontainers finds no Docker with Rancher Desktop
+
+**Symptom:** `Could not find a valid Docker environment`. Rancher Desktop puts its socket under the home folder:
+
+```bash
+export DOCKER_HOST=unix://$HOME/.rd/docker.sock
+export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
+```
 
 ### The paths file is not found
 

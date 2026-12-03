@@ -2,7 +2,7 @@
 title: Architecture
 type: context
 status: draft
-updated: 2026-11-25
+updated: 2026-12-02
 sources:
   - README.md
   - src/main/java/io/github/mbero/mb2e/Mb2eApplication.java
@@ -109,15 +109,15 @@ java -jar mb2e.jar run
 
 ## Persistence
 
-The CLI has no database and keeps nothing between two runs. The server mode keeps one SQLite file,
-`<workspace>/history.db`, with the newest 500 deployments (`SqliteDeploymentHistory`, schema `src/main/resources/db/deployments.sql`).
+The CLI has no database and keeps nothing between two runs. The server mode keeps the newest 500 deployments in the
+table `deployments` of its PostgreSQL schema (`PostgresDeploymentHistory`, migration `src/main/resources/db/migration/`, ADR 0015).
 
 | Store | What it holds | Owner | Migration tool |
 |---|---|---|---|
 | Vault folder | Markdown notes and attachments; read only | the user | none |
 | Template folder | `index.html`, `assets/`; read only | the user | none |
 | Publication target folder | The mirrored site; the only place that the CLI writes | the user | none |
-| `<workspace>/history.db` (server mode) | Deployment history for the dashboard API; a write failure never fails a deployment | mb2e | `CREATE TABLE IF NOT EXISTS` on first use |
+| PostgreSQL schema `mb2e` (server mode) | Deployment history for the dashboard API; a write failure never fails a deployment | mb2e | Flyway at start-up (`DatabaseSchema`) |
 | Optional log file (`mb2e.log.file`) | Step lines and stack traces, appended | the user | none |
 
 ## Cross-cutting concerns
