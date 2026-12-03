@@ -10,7 +10,8 @@ import io.github.mbero.mb2e.adapter.in.web.WebRoutes;
 import io.github.mbero.mb2e.adapter.in.web.WebhookSettings;
 import io.github.mbero.mb2e.adapter.out.external.GitCredentials;
 import io.github.mbero.mb2e.adapter.out.external.GitWorkspaceProgram;
-import io.github.mbero.mb2e.adapter.out.persistence.SqliteDeploymentHistory;
+import io.github.mbero.mb2e.adapter.out.persistence.DatabaseSchema;
+import io.github.mbero.mb2e.adapter.out.persistence.PostgresDeploymentHistory;
 import io.github.mbero.mb2e.domain.port.in.DeployUseCase;
 import io.github.mbero.mb2e.domain.port.in.PipelineUseCase;
 import io.github.mbero.mb2e.domain.port.out.DeploymentHistory;
@@ -18,6 +19,7 @@ import io.github.mbero.mb2e.domain.port.out.GitWorkspace;
 import io.github.mbero.mb2e.domain.service.DeployService;
 import java.nio.file.Path;
 import java.time.Duration;
+import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
@@ -42,8 +44,9 @@ public class ServerConfig {
     /** The attempt limit of one deployment; the dashboard shows it as "n of 3". */
     static final int ATTEMPTS = 3;
     private static final Duration SHUTDOWN_WAIT = Duration.ofSeconds(60);
-    /** The history file lives on the workspace volume, next to the two clones, so it survives a restart. */
-    private static final String HISTORY_FILE = "history.db";
+    /** A database that does not answer fails the call within these seconds, never hangs a deployment. */
+    private static final int DB_CONNECT_SECONDS = 5;
+    private static final int DB_SOCKET_SECONDS = 30;
 
     @Bean(destroyMethod = "close")
     WorkspaceLock workspaceLock(ServerProperties properties) {
@@ -79,9 +82,20 @@ public class ServerConfig {
     }
 
     @Bean
-    DeploymentHistory deploymentHistory(ServerProperties properties, WorkspaceLock lock) {
-        return new SqliteDeploymentHistory(Path.of(properties.workspace(), HISTORY_FILE),
-                DashboardApiController.MAX_LIMIT);
+    DeploymentHistory deploymentHistory(ServerProperties properties) {
+        ServerProperties.Database settings = properties.database();
+        PGSimpleDataSource database = new PGSimpleDataSource();
+        database.setUrl(settings.url());
+        database.setUser(settings.user());
+        database.setPassword(settings.password() == null ? null : settings.password().value());
+        database.setCurrentSchema(settings.schema());
+        database.setConnectTimeout(DB_CONNECT_SECONDS);
+        database.setLoginTimeout(DB_CONNECT_SECONDS);
+        database.setSocketTimeout(DB_SOCKET_SECONDS);
+        database.setApplicationName("mb2e");
+        // A database that cannot be reached or migrated stops the start with a StoreFailure that names the schema.
+        DatabaseSchema.migrate(database, settings.schema());
+        return new PostgresDeploymentHistory(database, DashboardApiController.MAX_LIMIT);
     }
 
     @Bean

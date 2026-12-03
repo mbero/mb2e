@@ -1,9 +1,19 @@
-# One service, one replica: the workspace lock refuses a second one on the same volume.
+# mb2e: one replica, the workspace lock refuses a second one on the same volume.
+# postgres: one instance for the services of this host; each service has its own role and schema.
 services:
   mb2e:
     build: .
     image: mb2e:dev
     env_file: .env
+    environment:
+      MB2E_DB_URL: jdbc:postgresql://postgres:5432/apps
+      MB2E_DB_USER: mb2e
+      MB2E_DB_PASSWORD_FILE: /run/secrets/mb2e_db_password
+    secrets:
+      - mb2e_db_password
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       # Plain HTTP on the loopback only; a reverse proxy on the host terminates TLS.
       # The container side follows MB2E_HTTP_PORT from .env; the host side stays 8080.
@@ -17,5 +27,35 @@ services:
     tmpfs:
       - /tmp
 
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: apps
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+      - mb2e_db_password
+    # Small settings for a host with 4 GB of memory that also runs the services.
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=20", "-c", "work_mem=4MB"]
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./deploy/postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
+    # No published port: only the containers of this compose project reach the database.
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "apps"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password
+  mb2e_db_password:
+    file: ./secrets/mb2e_db_password
+
 volumes:
   mb2e-workspace:
+  postgres-data:

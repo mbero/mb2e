@@ -1,5 +1,6 @@
 package io.github.mbero.mb2e;
 
+import io.github.mbero.mb2e.adapter.out.persistence.TestDatabase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -74,6 +75,10 @@ class ServerLifecycleTest {
         env.put("MB2E_TEMPLATE_PATH", "/opt/template-not-used");
         env.put("MB2E_SYNC_ON_START", syncOnStart);
         env.put("MB2E_POLL_INTERVAL_SECONDS", poll);
+        env.put("MB2E_DB_URL", TestDatabase.url());
+        env.put("MB2E_DB_USER", TestDatabase.user());
+        env.put("MB2E_DB_PASSWORD", TestDatabase.password());
+        env.put("MB2E_DB_SCHEMA", TestDatabase.newSchema());
         Map<String, Object> properties = new HashMap<>(ServerEnvironment.properties(env, path -> null));
         try (ServerSocket free = new ServerSocket(0)) {
             properties.put("server.port", free.getLocalPort());

@@ -17,3 +17,5 @@ src/main/resources/template/mbs-blog/README.md
 ui/node_modules/
 ui/dist/
 ui/.angular/
+# The password files of the compose secrets.
+secrets/

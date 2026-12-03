@@ -1,5 +1,8 @@
 package io.github.mbero.mb2e;
 
+import io.github.mbero.mb2e.adapter.out.persistence.TestDatabase;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.mbero.mb2e.adapter.in.shell.BuildCommand;
@@ -27,6 +30,14 @@ import org.springframework.context.ApplicationContext;
         "spring.shell.noninteractive.enabled=false",
         "spring.shell.script.enabled=false"})
 class Mb2eServerModeTest {
+
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry registry) {
+        registry.add("mb2e.server.database.url", TestDatabase::url);
+        registry.add("mb2e.server.database.user", TestDatabase::user);
+        registry.add("mb2e.server.database.password", TestDatabase::password);
+        registry.add("mb2e.server.database.schema", TestDatabase::newSchema);
+    }
 
     @Autowired
     ApplicationContext context;

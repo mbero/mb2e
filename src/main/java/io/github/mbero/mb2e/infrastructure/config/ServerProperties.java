@@ -16,7 +16,8 @@ public record ServerProperties(
         @DefaultValue Target target,
         @DefaultValue Webhook webhook,
         @DefaultValue Git git,
-        @DefaultValue Dashboard dashboard) {
+        @DefaultValue Dashboard dashboard,
+        @DefaultValue Database database) {
 
     /** The default of each setting that the launcher also needs; one literal for both. */
     public static final String DEFAULT_WORKSPACE = "/var/lib/mb2e";
@@ -24,6 +25,7 @@ public record ServerProperties(
     public static final String DEFAULT_BRANCH = "main";
     public static final String DEFAULT_MAX_BODY_BYTES = "26214400";
     public static final String DEFAULT_NETWORK_TIMEOUT_SECONDS = "120";
+    public static final String DEFAULT_DB_SCHEMA = "mb2e";
 
     /** The repository that holds the notes; {@code repository} is its {@code owner/name}, which webhooks carry. */
     public record Source(String url, String repository, @DefaultValue(DEFAULT_BRANCH) String branch,
@@ -47,6 +49,11 @@ public record ServerProperties(
             Secret clientSecret, @DefaultValue("https://github.com") String githubUrl,
             @DefaultValue("https://api.github.com") String githubApiUrl,
             @DefaultValue(DEFAULT_DASHBOARD_FILES) String files) {
+    }
+
+    /** The PostgreSQL database of the deployment history; mb2e uses only its own schema. */
+    public record Database(String url, String user, Secret password,
+            @DefaultValue(DEFAULT_DB_SCHEMA) String schema) {
     }
 
     /** The author of the target commits and the time budget of a network command. */

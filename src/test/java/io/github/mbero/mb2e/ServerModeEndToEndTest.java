@@ -1,5 +1,6 @@
 package io.github.mbero.mb2e;
 
+import io.github.mbero.mb2e.adapter.out.persistence.TestDatabase;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.mbero.mb2e.domain.model.Deployment;
@@ -109,6 +110,10 @@ class ServerModeEndToEndTest {
         env.put("MB2E_TEMPLATE_PATH", Path.of("src/main/resources/template/mbs-blog").toAbsolutePath().toString());
         env.put("MB2E_SYNC_ON_START", "false");
         env.put("MB2E_LOG_FILE", temp.resolve("mb2e.log").toString());
+        env.put("MB2E_DB_URL", TestDatabase.url());
+        env.put("MB2E_DB_USER", TestDatabase.user());
+        env.put("MB2E_DB_PASSWORD", TestDatabase.password());
+        env.put("MB2E_DB_SCHEMA", TestDatabase.newSchema());
         Map<String, Object> properties = new HashMap<>(ServerEnvironment.properties(env, path -> null));
         // ServerEnvironment refuses a file URL, so the test sets the two URLs after the validation; the
         // repository name that webhooks carry still comes from the https URL above.
@@ -268,11 +273,11 @@ class ServerModeEndToEndTest {
 
     @Test
     @Order(6)
-    void everyRunIsInTheHistoryFileAndWithoutTheDashboardVariablesNoApiExists() throws Exception {
+    void everyRunIsInTheDatabaseHistoryAndWithoutTheDashboardVariablesNoApiExists() throws Exception {
         List<Deployment> newest = context.getBean(DeploymentHistory.class).newest(500);
         assertThat(newest).first().extracting(Deployment::outcome).isEqualTo("refused");
         assertThat(newest).extracting(Deployment::outcome).contains("deployed", "up_to_date");
-        assertThat(temp.resolve("workspace").resolve("history.db")).isRegularFile();
+        assertThat(temp.resolve("workspace").resolve("history.db")).doesNotExist();
         for (String path : new String[] {"/api/status", "/api/deployments", "/api/me"}) {
             assertThat(HTTP.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).build(),
                     HttpResponse.BodyHandlers.ofString()).statusCode()).as(path).isEqualTo(404);

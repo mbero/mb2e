@@ -27,6 +27,10 @@ final class ServerEnvironment {
     /** A GitHub login: letters, digits and single inner hyphens, at most 39 characters. */
     private static final Pattern LOGIN = Pattern.compile("^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$");
     private static final Pattern ACCOUNT_ID = Pattern.compile("^[1-9][0-9]{0,18}$");
+    /** A PostgreSQL JDBC URL with host, optional port and database; parameters are refused, they could hold a password. */
+    private static final Pattern DB_URL =
+            Pattern.compile("^jdbc:postgresql://(\\[[0-9A-Fa-f:]+]|[A-Za-z0-9.-]+)(:[0-9]{1,5})?/[A-Za-z0-9_-]{1,63}$");
+    private static final Pattern DB_NAME = Pattern.compile("^[a-z_][a-z0-9_]{0,62}$");
     private static final String[] DASHBOARD = {"MB2E_DASHBOARD_ALLOWED_LOGIN", "MB2E_DASHBOARD_OAUTH_CLIENT_ID",
         "MB2E_DASHBOARD_OAUTH_CLIENT_SECRET"};
 
@@ -102,8 +106,29 @@ final class ServerEnvironment {
         out.put("mb2e.vault.path", subdir.isEmpty() ? Path.of(workspace, "source").toString()
                 : Path.of(workspace, "source", subdir).toString());
         out.put("mb2e.target.path", Path.of(workspace, "target").toString());
+        database(out);
         dashboard(out);
         return out;
+    }
+
+    /** The database is required: the server mode keeps its deployment history there. */
+    private void database(Map<String, Object> out) {
+        String url = required("MB2E_DB_URL");
+        if (!DB_URL.matcher(url).matches()) {
+            throw refused("MB2E_DB_URL must be jdbc:postgresql://<host>[:<port>]/<database> with no parameters.");
+        }
+        String user = required("MB2E_DB_USER");
+        if (!DB_NAME.matcher(user).matches()) {
+            throw refused("MB2E_DB_USER must be a lower-case PostgreSQL role name.");
+        }
+        String schema = optional("MB2E_DB_SCHEMA", ServerProperties.DEFAULT_DB_SCHEMA);
+        if (!DB_NAME.matcher(schema).matches()) {
+            throw refused("MB2E_DB_SCHEMA must be a lower-case PostgreSQL schema name.");
+        }
+        out.put("mb2e.server.database.url", url);
+        out.put("mb2e.server.database.user", user);
+        out.put("mb2e.server.database.password", secret("MB2E_DB_PASSWORD", true));
+        out.put("mb2e.server.database.schema", schema);
     }
 
     /** The dashboard is on only when all three of its variables are set; a partial set is refused. */
