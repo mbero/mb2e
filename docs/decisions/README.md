@@ -2,7 +2,7 @@
 title: Architecture Decision Records
 type: context
 status: current
-updated: 2026-11-06
+updated: 2026-12-02
 sources: []
 tags: [meta, decisions]
 ---
@@ -57,6 +57,11 @@ question a new person asks six months later: *why is it built this way?*
 | [0007](0007-angular-dashboard-served-by-the-service.md) | Build the dashboard as an Angular app in the image and serve it from the service | accepted | 2026-11-26 |
 | [0008](0008-github-oauth-for-one-login.md) | Sign in to the dashboard with GitHub OAuth for one allowed login | accepted | 2026-11-26 |
 | [0009](0009-server-side-session-with-lax-cookie.md) | Keep the login in a server-side session with a SameSite=Lax cookie | accepted | 2026-11-26 |
+| [0010](0010-video-candidate-needs-both-tags.md) | A note becomes a video candidate only with both the site tag and the video tag | accepted | 2026-11-30 |
+| [0011](0011-video-settings-in-front-matter.md) | Keep the per-note video settings in flat front matter keys | accepted | 2026-11-30 |
+| [0012](0012-new-video-only-on-revision-change.md) | Make a new video only when video.revision changes | accepted | 2026-11-30 |
+| [0013](0013-video-dry-run-in-the-cli.md) | Offer the video selection as a CLI dry run before any server work | accepted | 2026-11-30 |
+| [0014](0014-video-candidates-go-to-mbve-over-artemis.md) | Hand the video candidates to mbve as one snapshot per deployment over ActiveMQ Artemis | accepted | 2026-12-02 |
 
 > Add a row for every new ADR. `bootstrap/check.sh` reports a file missing from
 > this table.

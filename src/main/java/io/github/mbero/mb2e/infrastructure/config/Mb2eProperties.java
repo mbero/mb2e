@@ -18,10 +18,15 @@ public record Mb2eProperties(
         @DefaultValue("about") String defaultNote,
         @DefaultValue("false") boolean force,
         @DefaultValue("chore(content): refresh Knowledge Hub") String commitMessage,
-        @DefaultValue Log log) {
+        @DefaultValue Log log,
+        @DefaultValue Video video) {
 
     /** One configured directory. */
     public record Location(String path) {
+    }
+
+    /** The video selection: the tag a published note also needs. */
+    public record Video(@DefaultValue("video-ready") String tag) {
     }
 
     /** The optional log file; empty switches it off. */

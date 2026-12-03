@@ -155,4 +155,19 @@ class StepLogTest {
         assertThat(events.list).extracting(ILoggingEvent::getLevel)
                 .containsExactly(Level.INFO, Level.WARN, Level.ERROR);
     }
+
+    @Test
+    void aVideoHandoffLogsTheCountsOrTheReasonAtTheLevelOfItsOutcome() {
+        StepLog log = new StepLog("");
+        log.videoHandoff(new io.github.mbero.mb2e.domain.model.VideoHandoff("t-h", "sent", null, 2, 1));
+        log.videoHandoff(new io.github.mbero.mb2e.domain.model.VideoHandoff("t-h", "refused", "Required path", 0, 0));
+        log.videoHandoff(new io.github.mbero.mb2e.domain.model.VideoHandoff("t-h", "failed",
+                "The video queue 'q' cannot be reached (JMSException)", 0, 0));
+        assertThat(events.list).extracting(ILoggingEvent::getLevel)
+                .containsExactly(Level.INFO, Level.WARN, Level.ERROR);
+        assertThat(events.list).extracting(ILoggingEvent::getFormattedMessage).containsExactly(
+                "step=video-handoff outcome=sent traceId=t-h candidates=2 rejected=1",
+                "step=video-handoff outcome=refused traceId=t-h reason=\"Required path\"",
+                "step=video-handoff outcome=failed traceId=t-h reason=\"The video queue 'q' cannot be reached (JMSException)\"");
+    }
 }

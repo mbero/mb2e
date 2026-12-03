@@ -23,9 +23,10 @@ root, because `pom.xml` and `application_local_paths.yaml` are there.
 | Build | `mvn -q clean verify` | Runs the tests and writes `target/mb2e.jar` (`README.md:81-82`, `pom.xml:50`) |
 | Run locally, no write | `java -jar target/mb2e.jar run --dry-run` | Plans build and publish and writes nothing (`README.md:173`) |
 | Run locally | `java -jar target/mb2e.jar run` | **Writes into the Pages repository.** |
+| Video candidates | `java -jar target/mb2e.jar video --dry-run` | Reads the vault only; lists the notes that qualify for a video (`docs/knowledge/video-mode.md`) |
 | Unit tests | `mvn test` | |
 | Test coverage | `mvn -q clean verify` | JaCoCo writes `target/site/jacoco/index.html`; the build fails below 90 % of lines or 75 % of branches (`pom.xml`, plugin `jacoco-maven-plugin`) |
-| Integration / end-to-end tests | `mvn test` | No separate phase in `pom.xml`. `CliEndToEndTest` starts the CLI as a separate Java process on a temporary vault and git target; `ServerModeEndToEndTest` and `DashboardLoginEndToEndTest` start the real server |
+| Integration / end-to-end tests | `mvn test` | No separate phase in `pom.xml`. `CliEndToEndTest` starts the CLI as a separate Java process on a temporary vault and git target; `ServerModeEndToEndTest` and `DashboardLoginEndToEndTest` start the real server; `ServerModeEndToEndTest` and `ArtemisVideoOutboxTest` start an embedded ActiveMQ Artemis broker (`artemis-jakarta-server`, test scope) |
 | Lint / format | n/a | No lint or format plugin exists in `pom.xml` |
 | Knowledge-base check | `bootstrap/check.sh` | Run in the knowledge base root, before you open a pull request |
 | Knowledge-base index | `bootstrap/check.sh --index` | Run after you add, rename, or retitle a document |

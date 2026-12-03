@@ -5,6 +5,8 @@ import io.github.mbero.mb2e.domain.model.DeployReport;
 import io.github.mbero.mb2e.domain.model.PublishReport;
 import io.github.mbero.mb2e.domain.model.RunReport;
 import io.github.mbero.mb2e.domain.model.StepResult;
+import io.github.mbero.mb2e.domain.model.VideoHandoff;
+import io.github.mbero.mb2e.domain.model.VideoReport;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -52,6 +54,13 @@ public class StepLog {
                         + " missingFiles=" + report.missingAssetCount() + " bytes=" + report.outputBytes());
     }
 
+    /** Logs a video selection with its counts; note paths stay in the report. */
+    public void video(VideoReport report) {
+        line("video", report.outcome(), report.traceId(), report.title(), report.detail(),
+                "dryRun=true notes=" + report.scannedCount() + " candidates=" + report.candidates().size()
+                        + " rejected=" + report.rejected().size());
+    }
+
     public void publish(PublishReport report) {
         line("publish", report.outcome(), report.traceId(), report.title(), report.detail(),
                 "dryRun=" + report.dryRun() + " changed=" + report.changedFileCount() + " deleted="
@@ -75,6 +84,16 @@ public class StepLog {
     public void webhook(String outcome, String reason, String delivery) {
         emit(outcome, "step=webhook outcome=" + outcome + (reason == null ? "" : " reason=" + quoted(reason))
                 + " delivery=" + word(delivery));
+    }
+
+    /**
+     * Logs one hand-over of the video candidates: {@code sent} with the counts, {@code refused} or {@code failed}
+     * with the reason. The line never holds note text.
+     */
+    public void videoHandoff(VideoHandoff handoff) {
+        emit(handoff.outcome(), "step=video-handoff outcome=" + handoff.outcome() + " traceId=" + handoff.traceId()
+                + (handoff.detail() == null ? " candidates=" + handoff.candidateCount() + " rejected="
+                        + handoff.rejectedCount() : " reason=" + quoted(handoff.detail())));
     }
 
     /** Logs the start of the server mode with the settings an operator needs to read the later lines. */

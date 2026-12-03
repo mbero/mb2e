@@ -33,6 +33,8 @@ final class Mb2eEnvironment extends StandardEnvironment {
     /** All web security: the CLI and a server without the dashboard start none of it. */
     static final String SECURITY_AUTO_CONFIGURATION = BOOT_SECURITY + "servlet.SecurityAutoConfiguration,"
             + BOOT_SECURITY + "servlet.SecurityFilterAutoConfiguration," + LOGIN_AUTO_CONFIGURATION;
+    /** mb2e builds its own broker client only for the video hand-over; Boot's default would connect to localhost. */
+    static final String BROKER_AUTO_CONFIGURATION = "org.springframework.boot.autoconfigure.jms.artemis.ArtemisAutoConfiguration";
 
     /** A configuration that mb2e refuses to start with. */
     static final class Refused extends RuntimeException {
@@ -63,7 +65,7 @@ final class Mb2eEnvironment extends StandardEnvironment {
         String local = localFile == null || localFile.isBlank() ? LOCAL_FILE : localFile;
         Map<String, Object> fixed = new LinkedHashMap<>();
         fixed.put(MODE, CLI_MODE);
-        fixed.put(EXCLUDE, SECURITY_AUTO_CONFIGURATION);
+        fixed.put(EXCLUDE, SECURITY_AUTO_CONFIGURATION + "," + BROKER_AUTO_CONFIGURATION);
         fixed.put("spring.config.location", "classpath:/application.yaml,optional:file:" + local);
         return build(json, fixed);
     }
@@ -91,7 +93,8 @@ final class Mb2eEnvironment extends StandardEnvironment {
         fixed.put("logging.level.io.github.mbero.mb2e", "info");
         fixed.put("logging.level.mb2e.step", "info");
         boolean dashboard = Boolean.TRUE.equals(serverProperties.get("mb2e.server.dashboard.enabled"));
-        fixed.put(EXCLUDE, dashboard ? LOGIN_AUTO_CONFIGURATION : SECURITY_AUTO_CONFIGURATION);
+        fixed.put(EXCLUDE, (dashboard ? LOGIN_AUTO_CONFIGURATION : SECURITY_AUTO_CONFIGURATION) + ","
+                + BROKER_AUTO_CONFIGURATION);
         // The session of the dashboard login: a cookie only, idle limit 30 minutes; DashboardSecurityConfig
         // adds the total limit. SameSite=Lax, because GitHub's redirect back is a cross-site navigation.
         fixed.put("server.servlet.session.timeout", "30m");

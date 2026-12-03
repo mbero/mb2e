@@ -19,6 +19,7 @@ public class UsageCommand {
             "  publish  build the site and mirror it into the target repository",
             "  run      build and publish, in that order",
             "  serve    start the webhook server (configured by MB2E_* variables)",
+            "  video    with --dry-run: list the notes that qualify for a video and why the others do not",
             "",
             "Parameters:",
             "  --json         print one JSON report document on standard output",

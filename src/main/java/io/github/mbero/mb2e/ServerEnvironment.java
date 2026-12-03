@@ -26,6 +26,9 @@ final class ServerEnvironment {
     private static final int MIN_SECRET_LENGTH = 32;
     /** A GitHub login: letters, digits and single inner hyphens, at most 39 characters. */
     private static final Pattern LOGIN = Pattern.compile("^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$");
+    /** A broker address the client accepts: {@code tcp://host:port}, a host name or an IPv4/IPv6 address. */
+    private static final Pattern BROKER_URL = Pattern.compile("^tcp://(\\[[0-9A-Fa-f:]+]|[A-Za-z0-9.-]+):[0-9]{1,5}$");
+    private static final Pattern QUEUE = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$");
     private static final Pattern ACCOUNT_ID = Pattern.compile("^[1-9][0-9]{0,18}$");
     private static final String[] DASHBOARD = {"MB2E_DASHBOARD_ALLOWED_LOGIN", "MB2E_DASHBOARD_OAUTH_CLIENT_ID",
         "MB2E_DASHBOARD_OAUTH_CLIENT_SECRET"};
@@ -103,7 +106,40 @@ final class ServerEnvironment {
                 : Path.of(workspace, "source", subdir).toString());
         out.put("mb2e.target.path", Path.of(workspace, "target").toString());
         dashboard(out);
+        video(out);
         return out;
+    }
+
+    /**
+     * The hand-over to the video engine is on only with a broker address; the user and the password go together.
+     * The video tag is read in any case, because the selection needs it.
+     */
+    private void video(Map<String, Object> out) {
+        out.put("mb2e.video.tag", optional("MB2E_VIDEO_TAG", "video-ready"));
+        String url = raw("MB2E_VIDEO_BROKER_URL");
+        if (url == null) {
+            out.put("mb2e.server.video.enabled", false);
+            return;
+        }
+        if (!BROKER_URL.matcher(url).matches()) {
+            throw refused("MB2E_VIDEO_BROKER_URL must look like tcp://host:61616.");
+        }
+        String user = raw("MB2E_VIDEO_BROKER_USER");
+        String password = secret("MB2E_VIDEO_BROKER_PASSWORD", false);
+        if ((user == null) != (password == null)) {
+            throw refused("Set both MB2E_VIDEO_BROKER_USER and MB2E_VIDEO_BROKER_PASSWORD, or neither.");
+        }
+        String queue = optional("MB2E_VIDEO_QUEUE", ServerProperties.DEFAULT_VIDEO_QUEUE);
+        if (!QUEUE.matcher(queue).matches()) {
+            throw refused("MB2E_VIDEO_QUEUE must be one queue name of letters, digits, '.', '_' and '-'.");
+        }
+        out.put("mb2e.server.video.enabled", true);
+        out.put("mb2e.server.video.broker-url", url);
+        if (user != null) {
+            out.put("mb2e.server.video.broker-user", user);
+            out.put("mb2e.server.video.broker-password", password);
+        }
+        out.put("mb2e.server.video.queue", queue);
     }
 
     /** The dashboard is on only when all three of its variables are set; a partial set is refused. */

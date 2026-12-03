@@ -2,7 +2,7 @@
 title: Ecosystem context
 type: context
 status: draft
-updated: 2026-11-25
+updated: 2026-12-02
 sources:
   - README.md
   - src/main/java/io/github/mbero/mb2e/domain/service/RemoteGuard.java
@@ -30,6 +30,8 @@ Without this file, an agent searches this repository for an answer that is not h
 | **mb2e** | https://github.com/mbero/mb2e | **This project.** Markdown based blog engine |
 | Pages repository | `https://github.com/<owner>/<owner>.github.io` | Receives the site. GitHub Pages serves it. mb2e writes into its local clone (`README.md:338-342`). |
 | Obsidian vault | a local folder; no repository is necessary | Source of the notes. mb2e only reads it. |
+| mbve | `https://github.com/mbero/mbve` | The video engine. It receives the video snapshots from the queue and makes the videos (ADR 0014). |
+| ActiveMQ Artemis | a broker on the host | Carries one snapshot per deployment from mb2e to mbve. |
 | service-spec-harness | a separate local working copy, next to the clone of mb2e; its repository URL is not verified | Holds the specification and the acceptance cases of mb2e. The owner wants it to be the binding specification (2026-11-13). |
 
 > Use the repository URL, not a local path. A local path breaks on every other
@@ -39,7 +41,7 @@ Without this file, an agent searches this repository for an answer that is not h
 
 | Item | Value |
 |---|---|
-| Issue repository | https://github.com/mbero/service-spec-harness (issues #5–#10: "mb2e as service"; #12: dashboard UI) |
+| Issue repository | https://github.com/mbero/mb2e (owner decision, Session 8). Older work: `service-spec-harness` issues #5–#10 ("mb2e as service") and #12 (dashboard UI) |
 | Project board | GitHub project 2 of the owner `mbero`; its id: `gh project view 2 --owner mbero --format json --jq .id` |
 | Status field and options | Backlog, Ready, In progress, In review, Done; ids: `gh project field-list 2 --owner mbero --format json` |
 
@@ -61,6 +63,7 @@ Find an item id: `gh project item-list 2 --owner mbero --format json`. Rules: `p
 | Contract | Owner | Consumers | Where it is defined | Breaking-change policy |
 |---|---|---|---|---|
 | The data object `window.BLOG_DATA` (`defaultNote`, `TREE`, `NOTES`) | mb2e | The script `app.js` of each site template | `README.md:238-261`, `domain/model/SiteData.java` | not defined |
+| The video snapshot (`schemaVersion` 1): `traceId`, `siteTag`, `videoTag`, `candidates[]` (`note`, `revision`, `lang`, `length`, `voice`, `text`), `rejected[]` (`note`, `reason`, never text); one persistent JSON text message per deployment on `mb2e.video.snapshots` | mb2e | mbve | `domain/model/VideoSnapshot.java`, ADR 0014; mbve: `docs/context/ecosystem.md` | a new `schemaVersion` on both sides; mbve refuses another version |
 | The template contract: `index.html`, `assets/js/app.js` with the text `case 'html'`, an empty `assets/img/notes/` | mb2e | Each author of a template | `README.md:213-218`, `domain/service/TemplateCheck.java` | not defined |
 | The HTML of a rendered note and its CSS classes | mb2e | The stylesheet of each template | `README.md:272-279` | not defined |
 | The JSON report of `--json` | mb2e | Scripts of the user | `adapter/in/shell/ReportJson.java` | not defined |
