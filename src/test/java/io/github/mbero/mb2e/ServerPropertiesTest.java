@@ -19,6 +19,9 @@ class ServerPropertiesTest {
         env.put("MB2E_TARGET_TOKEN", "target-token-value");
         env.put("MB2E_GIT_USER_NAME", "Bot");
         env.put("MB2E_GIT_USER_EMAIL", "bot@example.com");
+        env.put("MB2E_DB_URL", "jdbc:postgresql://postgres/apps");
+        env.put("MB2E_DB_USER", "mb2e");
+        env.put("MB2E_DB_PASSWORD", "db-password-value");
         return env;
     }
 
@@ -39,12 +42,14 @@ class ServerPropertiesTest {
         assertThat(p.git().networkTimeoutSeconds()).isEqualTo(120);
         assertThat(p.syncOnStart()).isTrue();
         assertThat(p.pollIntervalSeconds()).isZero();
+        assertThat(p.database().password().value()).isEqualTo("db-password-value");
+        assertThat(p.database().schema()).isEqualTo("mb2e");
     }
 
     @Test
     void noTextFormShowsASecret() {
         String text = bound().toString();
         assertThat(text).doesNotContain("source-token-value", "target-token-value",
-                "0123456789abcdef0123456789abcdef").contains("***");
+                "0123456789abcdef0123456789abcdef", "db-password-value").contains("***");
     }
 }

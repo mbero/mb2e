@@ -373,11 +373,16 @@ git push -> notes repository -> POST /webhook/github -> mb2e container
 
 ```bash
 cp .env.example .env        # then fill in the values; .env is git-ignored
+mkdir -p secrets            # git-ignored; one password per file
+openssl rand -hex 24 > secrets/postgres_password
+openssl rand -hex 24 > secrets/mb2e_db_password
 docker compose up -d --build
 docker compose logs -f mb2e
 curl -fsS http://127.0.0.1:8080/healthz
 docker compose stop         # waits for a run in progress, at most 75 seconds
 ```
+
+The compose file also starts PostgreSQL 18. On its first start, `deploy/postgres/init-roles.sh` creates the role and the schema `mb2e`, and `mbve` when `secrets/mbve_db_password` exists. The database has no published port. Back it up with `docker compose exec postgres pg_dump -U postgres apps > apps.sql`.
 
 The container exits with code 143 after `docker compose stop`. That is the normal code of a JVM that received SIGTERM, not an error.
 
@@ -393,6 +398,9 @@ Settings are `MB2E_*` environment variables. A secret may come from a file: set 
 | `MB2E_GITHUB_TOKEN` | see below | | One fine-grained token for both repositories. |
 | `MB2E_SOURCE_TOKEN`, `MB2E_TARGET_TOKEN` | see below | | A token for each repository; each wins over `MB2E_GITHUB_TOKEN`. |
 | `MB2E_GIT_USER_NAME`, `MB2E_GIT_USER_EMAIL` | yes | | The author of the commits in the target. |
+| `MB2E_DB_URL` | yes | | `jdbc:postgresql://<host>[:<port>]/<database>`, no parameters. The compose file sets it. |
+| `MB2E_DB_USER`, `MB2E_DB_PASSWORD` | yes | | The PostgreSQL role of mb2e; the password may come from `MB2E_DB_PASSWORD_FILE`. |
+| `MB2E_DB_SCHEMA` | no | `mb2e` | The schema of the deployment history; Flyway creates and migrates it at start-up. |
 | `MB2E_SOURCE_BRANCH`, `MB2E_TARGET_BRANCH` | no | `main` | The branches to read and to push. |
 | `MB2E_SOURCE_SUBDIR` | no | empty | The folder of the vault inside the notes repository. No `..`, no leading `/`. |
 | `MB2E_WORKSPACE` | no | `/var/lib/mb2e` | Where the two clones and the lock file live. Use one volume. |
@@ -469,7 +477,7 @@ open http://localhost:8080/dashboard/
 
 For work on the UI itself, `cd ui && npx ng serve` serves it on port 4200 and forwards the API to port 8080 (`ui/proxy.conf.json`). Sign in once at `http://localhost:8080/dashboard/`: a cookie does not depend on the port, so the session also works on port 4200.
 
-The history lives in `history.db` in the workspace volume, so it survives a restart. A restart ends every session; sign in again. The service stays usable without the dashboard: the webhook and `/healthz` never need a login.
+The history lives in the PostgreSQL schema `mb2e`, so it survives a restart. A restart ends every session; sign in again. The service stays usable without the dashboard: the webhook and `/healthz` never need a login.
 
 ## Safety nets
 

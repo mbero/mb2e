@@ -1,5 +1,6 @@
 package io.github.mbero.mb2e;
 
+import io.github.mbero.mb2e.adapter.out.persistence.TestDatabase;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.sun.net.httpserver.HttpExchange;
@@ -137,6 +138,10 @@ class DashboardLoginEndToEndTest {
         env.put("MB2E_WORKSPACE", temp.resolve("workspace").toString());
         env.put("MB2E_SYNC_ON_START", "false");
         env.put("MB2E_LOG_FILE", temp.resolve("mb2e.log").toString());
+        env.put("MB2E_DB_URL", TestDatabase.url());
+        env.put("MB2E_DB_USER", TestDatabase.user());
+        env.put("MB2E_DB_PASSWORD", TestDatabase.password());
+        env.put("MB2E_DB_SCHEMA", TestDatabase.newSchema());
         env.put("MB2E_DASHBOARD_ALLOWED_LOGIN", "Me");
         env.put("MB2E_DASHBOARD_ALLOWED_ID", "7");
         env.put("MB2E_DASHBOARD_OAUTH_CLIENT_ID", CLIENT_ID);

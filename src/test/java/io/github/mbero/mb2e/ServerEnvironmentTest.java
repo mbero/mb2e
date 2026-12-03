@@ -21,6 +21,9 @@ class ServerEnvironmentTest {
         env.put("MB2E_GITHUB_TOKEN", "ghp_token");
         env.put("MB2E_GIT_USER_NAME", "Mb2e Bot");
         env.put("MB2E_GIT_USER_EMAIL", "bot@example.com");
+        env.put("MB2E_DB_URL", "jdbc:postgresql://postgres:5432/apps");
+        env.put("MB2E_DB_USER", "mb2e");
+        env.put("MB2E_DB_PASSWORD", "db-password");
         return env;
     }
 
@@ -60,7 +63,7 @@ class ServerEnvironmentTest {
     @Test
     void eachRequiredVariableIsNamedWhenItIsMissing() {
         for (String name : new String[] {"MB2E_SOURCE_REPO_URL", "MB2E_TARGET_REPO_URL", "MB2E_WEBHOOK_SECRET",
-                "MB2E_GIT_USER_NAME", "MB2E_GIT_USER_EMAIL"}) {
+                "MB2E_GIT_USER_NAME", "MB2E_GIT_USER_EMAIL", "MB2E_DB_URL", "MB2E_DB_USER", "MB2E_DB_PASSWORD"}) {
             Map<String, String> env = complete();
             env.remove(name);
             assertThatThrownBy(() -> properties(env)).isInstanceOf(Mb2eEnvironment.Refused.class)
@@ -71,6 +74,38 @@ class ServerEnvironmentTest {
         assertThatThrownBy(() -> properties(noToken)).hasMessageContaining("MB2E_SOURCE_TOKEN");
         noToken.put("MB2E_SOURCE_TOKEN", "s");
         assertThatThrownBy(() -> properties(noToken)).hasMessageContaining("MB2E_TARGET_TOKEN");
+    }
+
+    @Test
+    void theDatabaseSettingsHaveTheSchemaOfMb2eByDefaultAndThePasswordMayComeFromAFile() {
+        assertThat(properties(complete())).containsEntry("mb2e.server.database.url",
+                "jdbc:postgresql://postgres:5432/apps").containsEntry("mb2e.server.database.user", "mb2e")
+                .containsEntry("mb2e.server.database.password", "db-password")
+                .containsEntry("mb2e.server.database.schema", "mb2e");
+        Map<String, String> env = complete();
+        env.remove("MB2E_DB_PASSWORD");
+        env.put("MB2E_DB_PASSWORD_FILE", "/run/secrets/db");
+        env.put("MB2E_DB_SCHEMA", "blog_history");
+        env.put("MB2E_DB_URL", "jdbc:postgresql://[::1]/apps");
+        assertThat(ServerEnvironment.properties(env, path -> "from-file\n"))
+                .containsEntry("mb2e.server.database.password", "from-file")
+                .containsEntry("mb2e.server.database.schema", "blog_history");
+    }
+
+    @Test
+    void aDatabaseUrlWithParametersOrAnotherDriverAndBadNamesAreRefusedWithoutPrintingThem() {
+        for (String url : new String[] {"jdbc:postgresql://db:5432/apps?password=leak", "jdbc:mysql://db/apps",
+                "postgresql://db/apps", "jdbc:postgresql://user:leak@db/apps"}) {
+            Map<String, String> env = complete();
+            env.put("MB2E_DB_URL", url);
+            assertThatThrownBy(() -> properties(env)).isInstanceOf(Mb2eEnvironment.Refused.class)
+                    .hasMessageContaining("MB2E_DB_URL").hasMessageNotContaining("leak");
+        }
+        for (String name : new String[] {"MB2E_DB_USER", "MB2E_DB_SCHEMA"}) {
+            Map<String, String> env = complete();
+            env.put(name, "Mb2e; DROP");
+            assertThatThrownBy(() -> properties(env)).hasMessageContaining(name);
+        }
     }
 
     @Test
