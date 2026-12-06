@@ -42,7 +42,7 @@ Open a document only when its title matches the question.
 | [`decisions/0016-shared-services-in-the-mb2e-compose.md`](decisions/0016-shared-services-in-the-mb2e-compose.md) | Run PostgreSQL and the Artemis broker in the mb2e compose file; mbve joins its network | decision | current | 2026-12-06 |
 | [`design/dashboard/CLAUDE_DESIGN_BRIEF.md`](design/dashboard/CLAUDE_DESIGN_BRIEF.md) | Dashboard design brief | knowledge | current | 2026-11-26 |
 | [`design/dashboard/DESIGN_HANDOFF.md`](design/dashboard/DESIGN_HANDOFF.md) | Dashboard design handoff | knowledge | current | 2026-11-26 |
-| [`knowledge/server-mode.md`](knowledge/server-mode.md) | Server mode — how a push becomes a deployed site | knowledge | current | 2026-12-02 |
+| [`knowledge/server-mode.md`](knowledge/server-mode.md) | Server mode — how a push becomes a deployed site | knowledge | current | 2026-12-06 |
 | [`knowledge/video-mode.md`](knowledge/video-mode.md) | Video mode — which notes qualify for a narrated video | knowledge | current | 2026-12-02 |
 | [`lessons-learned/server-deployment-playbook.md`](lessons-learned/server-deployment-playbook.md) | Server mode deployment — landscape and diagnostic playbooks | lesson | draft | 2026-12-06 |
 | [`qa/project-rules.md`](qa/project-rules.md) | Project exceptions to the global coding rules | lesson | current | 2026-11-26 |

@@ -469,7 +469,7 @@ Create the GitHub OAuth App once: your account, Settings, Developer settings, OA
 
 The app asks for no scope: mb2e reads only your public login and then drops the GitHub token. Make a second OAuth App for a local run, with the callback `http://localhost:8080/login/oauth2/code/github`; GitHub allows one callback address per app.
 
-The sign-in needs HTTPS: the session cookie is `Secure`. In production, put [`deploy/Caddyfile`](deploy/Caddyfile) in front of the service; Caddy gets the certificate and forwards to `127.0.0.1:8080`. Browsers accept a `Secure` cookie on `http://localhost`, so a local run works without TLS.
+The sign-in needs HTTPS: the session cookie is `Secure`. In production, put [`deploy/Caddyfile`](deploy/Caddyfile) in front of the service; Caddy gets the certificate and forwards to `127.0.0.1:8080`. Browsers accept a `Secure` cookie on `http://localhost`, so a local run works without TLS. On a Mikrus VPS, use [`deploy/Caddyfile.mikrus`](deploy/Caddyfile.mikrus) and [`deploy/docker-compose.mikrus.yml`](deploy/docker-compose.mikrus.yml): the Mikrus proxy ends HTTPS, and Caddy only sets the forwarded headers.
 
 Local run without Docker:
 

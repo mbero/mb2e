@@ -30,6 +30,7 @@ The container runs `mb2e serve`. It receives a GitHub push webhook and pushes th
 | `stop_grace_period` | `75s` | `docker-compose.yml` | Longer than the 60 s that a run may need to finish |
 | `MB2E_DB_URL`, `MB2E_DB_USER`, `MB2E_DB_PASSWORD_FILE` | `postgres:5432/apps`, `mb2e`, `secrets/mb2e_db_password` | `docker-compose.yml` | The history; without the database the service does not start |
 | `MB2E_VIDEO_BROKER_URL`, `MB2E_VIDEO_BROKER_USER`, `MB2E_VIDEO_BROKER_PASSWORD_FILE` | `artemis:61616`, `apps`, `secrets/broker_password` | `docker-compose.yml` | The video hand-over to mbve; a broker that does not answer gives `step=video-handoff outcome=failed`, never a failed deployment |
+| Mikrus host | `deploy/Caddyfile.mikrus`, `deploy/docker-compose.mikrus.yml`, image `mb2e:prod` | VPS | The Mikrus proxy ends HTTPS and forwards plain HTTP from a public IPv6 address; Caddy on port 80 sets `X-Forwarded-Proto https`, or the OAuth callback starts with `http://`. The VPS has one vCPU, so the image comes from the workstation |
 | `secrets/` | mode `700`; the files keep the default mode | host folder | Compose mounts each file as it is; a file with mode `600` owned by root cannot be read by the container users |
 
 ---
