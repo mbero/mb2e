@@ -28,6 +28,7 @@ The container runs `mb2e serve`. It receives a GitHub push webhook and pushes th
 | `MB2E_GITHUB_TOKEN` | fine-grained token | `.env` | Needs read access to the notes and write access to the target |
 | `MB2E_WORKSPACE` | `/var/lib/mb2e` | `docker-compose.yml` | One volume, one container |
 | `stop_grace_period` | `75s` | `docker-compose.yml` | Longer than the 60 s that a run may need to finish |
+| `mem_limit` | `768m` | `docker-compose.yml` | `-XX:MaxRAMPercentage=75` sizes the heap from the container limit; without one the JVM sees the whole host and grew to 877 MiB on a 4 GB VPS |
 | `MB2E_DB_URL`, `MB2E_DB_USER`, `MB2E_DB_PASSWORD_FILE` | `postgres:5432/apps`, `mb2e`, `secrets/mb2e_db_password` | `docker-compose.yml` | The history; without the database the service does not start |
 | `MB2E_VIDEO_BROKER_URL`, `MB2E_VIDEO_BROKER_USER`, `MB2E_VIDEO_BROKER_PASSWORD_FILE` | `artemis:61616`, `apps`, `secrets/broker_password` | `docker-compose.yml` | The video hand-over to mbve; a broker that does not answer gives `step=video-handoff outcome=failed`, never a failed deployment |
 | Mikrus host | `deploy/Caddyfile.mikrus`, `deploy/docker-compose.mikrus.yml`, image `mb2e:prod` | VPS | The Mikrus proxy ends HTTPS and forwards plain HTTP from a public IPv6 address; Caddy on port 80 sets `X-Forwarded-Proto https`, or the OAuth callback starts with `http://`. The VPS has one vCPU, so the image comes from the workstation |
