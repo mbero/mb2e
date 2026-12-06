@@ -1,0 +1,2 @@
+# The host file with the SMTP login and the alert address.
+alerting.env

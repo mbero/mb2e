@@ -69,6 +69,24 @@ loki.write "local" {
 
 // ---- Metrics -------------------------------------------------------------------------------------
 
+// The public health address, checked from the host through the whole proxy chain.
+prometheus.exporter.blackbox "healthz" {
+  config = "{ modules: { http_2xx: { prober: http, timeout: 10s, http: { preferred_ip_protocol: ip4 } } } }"
+
+  target {
+    name    = "mb2e"
+    address = sys.env("MB2E_HEALTHZ_URL")
+    module  = "http_2xx"
+  }
+}
+
+prometheus.scrape "healthz" {
+  targets         = prometheus.exporter.blackbox.healthz.targets
+  forward_to      = [prometheus.remote_write.local.receiver]
+  scrape_interval = "30s"
+  job_name        = "healthz"
+}
+
 prometheus.exporter.unix "host" {
   procfs_path = "/host/proc"
   sysfs_path  = "/host/sys"
