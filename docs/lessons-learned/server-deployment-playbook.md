@@ -40,6 +40,7 @@ The container runs `mb2e serve`. It receives a GitHub push webhook and pushes th
 | Mikrus host | `deploy/Caddyfile.mikrus`, `deploy/docker-compose.mikrus.yml`, image `mb2e:prod` | VPS | The Mikrus proxy ends HTTPS and forwards plain HTTP from a public IPv6 address; Caddy on port 80 sets `X-Forwarded-Proto https`, or the OAuth callback starts with `http://`. The VPS has one vCPU, so the image comes from the workstation |
 | OOM kills | a `mem_limit` on every service, a runtime limit below it (`GOMEMLIMIT`, Java heap) | both compose files | A service that reaches its limit is killed by the kernel with no graceful shutdown, and the provider reports every kill. Grafana 13 under 256 MiB was killed again and again on its first start. Watch "OOM kills in the last 24 hours" in Grafana |
 | Observability | `deploy/observability/`, Grafana on `127.0.0.1:3000` | VPS | A separate compose; open Grafana through an SSH tunnel. In LXC, `/proc/meminfo` shows the memory limit of the reader, so Alloy runs without `mem_limit` (see [`observability.md`](../knowledge/observability.md)) |
+| `MB2E_MANAGEMENT_PORT` | `8081` | `docker-compose.yml` | JVM, HTTP and deployment metrics for Alloy on the network `mb2e`; no host port. Check: `up{job="mb2e"}` is `1` in Grafana Explore |
 | `secrets/` | mode `700`; the files keep the default mode | host folder | Compose mounts each file as it is; a file with mode `600` owned by root cannot be read by the container users |
 
 ---
