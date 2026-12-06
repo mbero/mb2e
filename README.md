@@ -373,16 +373,22 @@ git push -> notes repository -> POST /webhook/github -> mb2e container
 
 ```bash
 cp .env.example .env        # then fill in the values; .env is git-ignored
-mkdir -p secrets            # git-ignored; one password per file
-openssl rand -hex 24 > secrets/postgres_password
-openssl rand -hex 24 > secrets/mb2e_db_password
+mkdir -p secrets && chmod 700 secrets      # git-ignored; one password per file
+for f in postgres_password mb2e_db_password mbve_db_password broker_password; do
+  openssl rand -hex 24 > secrets/$f        # keep the default mode: the containers run as other users
+done
 docker compose up -d --build
 docker compose logs -f mb2e
 curl -fsS http://127.0.0.1:8080/healthz
 docker compose stop         # waits for a run in progress, at most 75 seconds
 ```
 
-The compose file also starts PostgreSQL 18. On its first start, `deploy/postgres/init-roles.sh` creates the role and the schema `mb2e`, and `mbve` when `secrets/mbve_db_password` exists. The database has no published port. Back it up with `docker compose exec postgres pg_dump -U postgres apps > apps.sql`.
+The compose file also starts the services that mb2e and [mbve](https://github.com/mbero/mbve) share, on the Docker network `mb2e` (ADR 0016):
+
+- **PostgreSQL 18.** On its first start, `deploy/postgres/init-roles.sh` creates the roles and schemas `mb2e` and `mbve`. Back it up with `docker compose exec postgres pg_dump -U postgres -Fc apps > apps.dump`.
+- **ActiveMQ Artemis 2.40** with the queue `mb2e.video.snapshots`, one login `apps` for both services, a 256 MB heap, and no web console. mb2e sends the video snapshots there.
+
+Neither has a published port; only containers on the network `mb2e` reach them. The compose file of mbve joins this network, so start this one first.
 
 The container exits with code 143 after `docker compose stop`. That is the normal code of a JVM that received SIGTERM, not an error.
 

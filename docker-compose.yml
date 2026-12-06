@@ -1,5 +1,7 @@
+# The services of the host: mb2e, PostgreSQL and the ActiveMQ Artemis broker. mbve has its own compose file
+# and joins the network "mb2e" of this one.
 # mb2e: one replica, the workspace lock refuses a second one on the same volume.
-# postgres: one instance for the services of this host; each service has its own role and schema.
+# Each password is a file in ./secrets (git-ignored); compose mounts it read-only under /run/secrets.
 services:
   mb2e:
     build: .
@@ -9,10 +11,16 @@ services:
       MB2E_DB_URL: jdbc:postgresql://postgres:5432/apps
       MB2E_DB_USER: mb2e
       MB2E_DB_PASSWORD_FILE: /run/secrets/mb2e_db_password
+      MB2E_VIDEO_BROKER_URL: tcp://artemis:61616
+      MB2E_VIDEO_BROKER_USER: apps
+      MB2E_VIDEO_BROKER_PASSWORD_FILE: /run/secrets/broker_password
     secrets:
       - mb2e_db_password
+      - broker_password
     depends_on:
       postgres:
+        condition: service_healthy
+      artemis:
         condition: service_healthy
     ports:
       # Plain HTTP on the loopback only; a reverse proxy on the host terminates TLS.
@@ -36,12 +44,13 @@ services:
     secrets:
       - postgres_password
       - mb2e_db_password
+      - mbve_db_password
     # Small settings for a host with 4 GB of memory that also runs the services.
     command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=20", "-c", "work_mem=4MB"]
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./deploy/postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
-    # No published port: only the containers of this compose project reach the database.
+    # No published port: only the containers on the network "mb2e" reach the database.
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres", "-d", "apps"]
       interval: 10s
@@ -50,12 +59,44 @@ services:
     restart: unless-stopped
     stop_grace_period: 30s
 
+  artemis:
+    image: apache/activemq-artemis:2.40.0-alpine
+    environment:
+      # One login for mb2e and mbve; the broker has no published port and no web console.
+      ARTEMIS_USER: apps
+      EXTRA_ARGS: >-
+        --no-web --java-memory 256M --java-options -Xms64M --nio --queues mb2e.video.snapshots
+        --no-amqp-acceptor --no-mqtt-acceptor --no-stomp-acceptor --no-hornetq-acceptor
+    # The image takes the password only from a variable; read it from the secret file at start.
+    entrypoint: ["/bin/bash", "-c", "ARTEMIS_PASSWORD=\"$$(cat /run/secrets/broker_password)\" exec /docker-run.sh run"]
+    secrets:
+      - broker_password
+    volumes:
+      - artemis-data:/var/lib/artemis-instance
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/61616"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+networks:
+  default:
+    name: mb2e
+
 secrets:
   postgres_password:
     file: ./secrets/postgres_password
   mb2e_db_password:
     file: ./secrets/mb2e_db_password
+  mbve_db_password:
+    file: ./secrets/mbve_db_password
+  broker_password:
+    file: ./secrets/broker_password
 
 volumes:
   mb2e-workspace:
   postgres-data:
+  artemis-data:
