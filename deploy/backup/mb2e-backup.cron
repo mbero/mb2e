@@ -1,0 +1,8 @@
+# Nightly dump of the database "apps", and a weekly restore test. Both write to the system log with the
+# tag mb2e-backup. Install it with the deploy folder of the host in place of <deploy-dir>:
+#   sed "s|<deploy-dir>|$PWD|g" deploy/backup/mb2e-backup.cron > /etc/cron.d/mb2e-backup
+#   chmod 644 /etc/cron.d/mb2e-backup
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+30 3 * * * root <deploy-dir>/deploy/backup/backup-database.sh >/dev/null 2>&1
+15 4 * * 0 root sh <deploy-dir>/deploy/backup/restore-test.sh 2>&1 | logger -t mb2e-backup

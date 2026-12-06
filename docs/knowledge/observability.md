@@ -10,6 +10,8 @@ sources:
   - deploy/observability/prometheus.yml
   - deploy/observability/grafana/provisioning/datasources/datasources.yaml
   - deploy/observability/create-grafana-role.sh
+  - deploy/observability/grafana/provisioning/alerting/rules.yaml
+  - deploy/observability/grafana/provisioning/alerting/contact-points.yaml
 tags: [deploy, observability]
 ---
 
@@ -74,6 +76,30 @@ Copy the folder from macOS with `COPYFILE_DISABLE=1 tar --no-xattrs`; Grafana re
 | Alloy `GOMEMLIMIT` | `200MiB` | Keeps the Go heap small without a container limit |
 | Alloy `cgroup: host`, containerd socket, `/sys/fs/cgroup` | mounted read-only | cAdvisor finds the containers only with them |
 | Role `grafana` | `SELECT` on `mb2e.deployments`, `default_transaction_read_only` | A `DELETE` fails with `read-only transaction` |
+
+### Alerts by e-mail
+
+Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` every minute and sends e-mail through the SMTP relay of Brevo. Critical alerts go out at once and again every hour while they last; warnings are grouped into one e-mail at most every 4 hours. Each alert also sends a resolved e-mail.
+
+| Severity | Rule | Condition |
+|---|---|---|
+| critical | Deployment failed | a `step=deploy outcome=failed` line in the last 5 minutes |
+| critical | Service does not answer | the public `/healthz` (Alloy blackbox probe) fails for 2 minutes, or the probe has no data |
+| critical | Container OOM-killed | any `container_oom_events_total` increase in 10 minutes |
+| critical | Disk almost full | more than 90 % of `/` for 5 minutes |
+| warning | Host memory high | more than 85 % for 10 minutes |
+| warning | CPU busy | more than 90 % of the vCPU for 15 minutes |
+| warning | Container restarts | 3 or more starts of one container in an hour |
+| warning | Disk filling up | more than 80 % of `/` for 15 minutes |
+
+Set-up on the host, once:
+
+1. In the mail service, verify the sender address and create an SMTP key.
+2. `cp alerting.env.example alerting.env && chmod 600 alerting.env`, then fill in the SMTP login, the sender and `ALERT_EMAIL_TO`. The file stays on the host (`.gitignore`).
+3. Write the SMTP key into `secrets/grafana_smtp_password` without a new line: `read -rs k && printf %s "$k" > secrets/grafana_smtp_password`.
+4. `docker compose up -d grafana`, then send a test from *Alerting → Contact points → owner e-mail → Test*.
+
+Without `alerting.env` the rules still run and show in Grafana, and no e-mail goes out. The probe cannot report a down host: an external uptime check covers that case.
 
 ### Memory rule
 

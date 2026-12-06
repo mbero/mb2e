@@ -82,6 +82,7 @@ services:
     # GOMEMLIMIT keeps the Go heap small instead.
     environment:
       GOMEMLIMIT: 200MiB
+      MB2E_HEALTHZ_URL: https://mb2e.byst.re/healthz
     depends_on:
       loki:
         condition: service_started
@@ -106,9 +107,19 @@ services:
       GF_PLUGINS_DISABLE_PLUGINS: cloudwatch,elasticsearch,grafana-pyroscope-datasource,influxdb,jaeger,mssql,mysql,opentsdb,stackdriver,tempo,zipkin,grafana-azure-monitor-datasource,graphite
       GOMEMLIMIT: 400MiB
       GF_LOG_MODE: console
+      # E-mail for alerts. The host file alerting.env sets GF_SMTP_ENABLED, GF_SMTP_USER,
+      # GF_SMTP_FROM_ADDRESS and ALERT_EMAIL_TO (see alerting.env.example); the SMTP key is a secret.
+      GF_SMTP_HOST: smtp-relay.brevo.com:587
+      GF_SMTP_PASSWORD__FILE: /run/secrets/grafana_smtp_password
+      GF_SMTP_FROM_NAME: mb2e alerts
+      GF_SMTP_STARTTLS_POLICY: MandatoryStartTLS
+    env_file:
+      - path: ./alerting.env
+        required: false
     secrets:
       - grafana_admin_password
       - grafana_db_password
+      - grafana_smtp_password
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana-dashboards:ro
@@ -146,6 +157,8 @@ secrets:
     file: ./secrets/grafana_admin_password
   grafana_db_password:
     file: ./secrets/grafana_db_password
+  grafana_smtp_password:
+    file: ./secrets/grafana_smtp_password
 
 volumes:
   loki-data:

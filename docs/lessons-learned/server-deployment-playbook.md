@@ -7,12 +7,15 @@ sources:
   - docker-compose.yml
   - .env.example
   - src/main/java/io/github/mbero/mb2e/ServerLauncher.java
+  - deploy/backup/backup-database.sh
+  - deploy/backup/restore-test.sh
+  - deploy/observability/docker-compose.yml
 tags: [server-mode, docker, operations]
 ---
 
 # Server mode deployment — landscape and diagnostic playbooks
 
-> Status `draft`: the cases below come from local tests and a local container, not from a production incident.
+> The service runs in production on one VPS since 2026-12-06. Failure modes 1–4 come from local tests; failure modes 5–7 and Part 3 come from the production host.
 
 ## Part 1 — Current state
 
@@ -80,3 +83,64 @@ curl -fsS http://127.0.0.1:8080/healthz
 **Symptoms:** images are broken only for notes whose images use Git LFS.
 **Cause:** the clone holds pointer files. The server mode does not support Git LFS.
 **Action:** store the images in the repository without LFS.
+
+### Failure mode 5 — a container was OOM-killed
+
+**Symptoms:** the panel "OOM kills in the last 24 hours" is above 0; a container restarted; the hosting provider reports OOM killer events.
+**Check:** `docker inspect <container> --format '{{.State.OOMKilled}} {{.RestartCount}}'`; `cat /sys/fs/cgroup/system.slice/docker-<id>.scope/memory.events` shows `oom_kill`; `memory.peak` in the same folder shows the highest use.
+**Action:** raise the `mem_limit` of that service, or lower the runtime limit inside it (`GOMEMLIMIT`, Java heap) to about 80 % of the limit. Do not remove the limit: an unbounded service can take the memory of the whole host.
+
+### Failure mode 6 — the disk fills up
+
+**Symptoms:** a deployment fails with `No space left on device`; the panel "Disk / free" drops.
+**Check:** `df -h /`; `docker system df`; `du -sh /var/lib/docker/volumes/* /var/backups/mb2e`.
+**Action:** `docker image prune` removes images that no container uses (keep the commit tag of the running image for a rollback). Logs are rotated (`max-size`), Loki and Prometheus keep 30 days, and the dumps 14 days; a full disk usually means old images.
+
+### Failure mode 7 — Grafana does not open
+
+**Symptoms:** `http://localhost:3000` does not answer through the SSH tunnel.
+**Check:** the tunnel says `bind: Address already in use` when port 3000 is taken on the workstation; on the host, `docker compose ps` in the observability folder and `ss -lntp | grep 3000` (must show `127.0.0.1:3000`).
+**Action:** use another local port (`-L 3001:127.0.0.1:3000`), or start the stack with `docker compose up -d`.
+
+---
+
+## Part 3 — Operations on the VPS
+
+The host runs two Compose projects: the services (`<deploy-dir>`, files from `docker-compose.yml`, `deploy/` and `.env`) and the observability stack (`<observability-dir>`, files from `deploy/observability/`). Secrets stay on the host and are never printed.
+
+### Update the service
+
+1. Build the image on the workstation from a merged `main` commit; the host has one vCPU:
+   `git archive --format=tar <commit> | docker buildx build --platform linux/amd64 -t mb2e:<commit> --load -`
+2. Load it: `docker save mb2e:<commit> | gzip -1 | ssh -p <ssh-port> root@<host> 'gunzip | docker load && docker tag mb2e:<commit> mb2e:prod'`.
+3. On the host: `docker compose -f docker-compose.yml -f deploy/docker-compose.mikrus.yml up -d mb2e`.
+4. Check: `curl -fsS http://127.0.0.1:8080/healthz` and one `step=start` line in `docker compose logs mb2e`.
+5. Rollback: `docker tag mb2e:<previous-commit> mb2e:prod` and step 3 again.
+
+### Change a compose or deploy file
+
+Copy only committed files, so the host never runs a file that is not in `main`:
+`git archive --format=tar HEAD docker-compose.yml deploy | ssh -p <ssh-port> root@<host> 'cd <deploy-dir> && tar -xf -'`, then `up -d`. `up -d` recreates only the containers whose configuration changed; a new limit on PostgreSQL or the broker restarts it for a few seconds. For the observability folder, copy from macOS with `COPYFILE_DISABLE=1 tar --no-xattrs`: Grafana refuses the `._*` files that macOS `tar` adds.
+
+### Backup and restore
+
+| What | How | When | Where |
+|---|---|---|---|
+| Database `apps` (schemas `mb2e`, `mbve`) | `deploy/backup/backup-database.sh`: `pg_dump -Fc`, checked for the `PGDMP` header | 03:30 every night (`deploy/backup/mb2e-backup.cron` in `/etc/cron.d`) | `/var/backups/mb2e`, mode `700`, 14 days; a copy on the provider backup space with `rsnappush` when its key exists |
+| Restore test | `deploy/backup/restore-test.sh`: the newest dump into a throw-away container without network; compares the number of deployments | 04:15 every Sunday | — |
+| Secrets, `.env` | not backed up: a lost secret is rotated and generated again | — | — |
+| Workspace, Grafana, Loki, Prometheus volumes | not backed up: the clones come back from GitHub, the dashboards from the repository, the metrics are disposable | — | — |
+
+Results: `journalctl -t mb2e-backup`. Restore into production after a data loss:
+`docker exec -i mb2e-postgres-1 pg_restore -U postgres -d apps --clean --if-exists < /var/backups/mb2e/<file>.dump`, then restart mb2e.
+
+### Host checks once a week
+
+```bash
+df -h / && docker system df                      # disk
+journalctl -t mb2e-backup --since -8d | tail      # last dumps and the Sunday restore test
+docker ps --format '{{.Names}} {{.Status}}'       # every container up and healthy
+apt list --upgradable 2>/dev/null | wc -l          # host packages to update
+```
+Update the host packages with `apt-get upgrade`; a reboot is safe: every container and Caddy come back without a login in about 40 s.
+
