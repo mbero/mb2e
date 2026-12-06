@@ -2,8 +2,18 @@
 # and joins the network "mb2e" of this one.
 # mb2e: one replica, the workspace lock refuses a second one on the same volume.
 # Each password is a file in ./secrets (git-ignored); compose mounts it read-only under /run/secrets.
+# Docker keeps each container log in a json-file; without a limit it grows until the disk is full.
+# At most 5 files of 10 MB per service. The files go away with the container: the step lines also go
+# to MB2E_LOG_FILE in the workspace volume, which survives a new image.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   mb2e:
+    logging: *logging
     build: .
     image: mb2e:dev
     env_file: .env
@@ -14,6 +24,7 @@ services:
       MB2E_VIDEO_BROKER_URL: tcp://artemis:61616
       MB2E_VIDEO_BROKER_USER: apps
       MB2E_VIDEO_BROKER_PASSWORD_FILE: /run/secrets/broker_password
+      MB2E_LOG_FILE: /var/lib/mb2e/logs/steps.log
     secrets:
       - mb2e_db_password
       - broker_password
@@ -39,6 +50,7 @@ services:
       - /tmp
 
   postgres:
+    logging: *logging
     image: postgres:18-alpine
     environment:
       POSTGRES_DB: apps
@@ -63,6 +75,7 @@ services:
     stop_grace_period: 30s
 
   artemis:
+    logging: *logging
     image: apache/activemq-artemis:2.40.0-alpine
     environment:
       # One login for mb2e and mbve; the broker has no published port and no web console.
