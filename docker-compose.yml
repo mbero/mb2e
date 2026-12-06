@@ -25,6 +25,8 @@ services:
       MB2E_VIDEO_BROKER_USER: apps
       MB2E_VIDEO_BROKER_PASSWORD_FILE: /run/secrets/broker_password
       MB2E_LOG_FILE: /var/lib/mb2e/logs/steps.log
+      # JVM, HTTP and deployment metrics for Grafana Alloy on the network "mb2e"; not published to the host.
+      MB2E_MANAGEMENT_PORT: "8081"
     secrets:
       - mb2e_db_password
       - broker_password

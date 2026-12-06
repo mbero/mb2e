@@ -64,6 +64,7 @@ class ServerModeEndToEndTest {
     private static Path targetBare;
     private static Path sourceWork;
     private static int port;
+    private static int managementPort;
     private static int brokerPort;
     private static EmbeddedActiveMQ broker;
     private static ConfigurableApplicationContext context;
@@ -148,6 +149,10 @@ class ServerModeEndToEndTest {
             port = free.getLocalPort();
         }
         properties.put("server.port", port);
+        try (ServerSocket free = new ServerSocket(0)) {
+            managementPort = free.getLocalPort();
+        }
+        properties.put("management.server.port", managementPort);
         context = new SpringApplicationBuilder(Mb2eApplication.class)
                 .environment(Mb2eEnvironment.forServer(null, properties)).bannerMode(Banner.Mode.OFF).run();
     }
@@ -326,6 +331,25 @@ class ServerModeEndToEndTest {
                     HttpResponse.BodyHandlers.ofString()).statusCode()).as(path).isEqualTo(404);
         }
         assertThat(context.getBeanNamesForType(SecurityFilterChain.class)).isEmpty();
+    }
+
+    @Test
+    @Order(7)
+    void theMetricsAnswerOnlyOnTheManagementPortWithTheJvmHttpAndDeploymentSeries() throws Exception {
+        HttpResponse<String> metrics = HTTP.send(HttpRequest.newBuilder(
+                URI.create("http://127.0.0.1:" + managementPort + "/actuator/prometheus")).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(metrics.statusCode()).isEqualTo(200);
+        assertThat(metrics.body()).contains("jvm_memory_used_bytes{", "jvm_gc_", "jvm_threads_live_threads",
+                "http_server_requests_seconds_bucket{", "mb2e_deploy_run_seconds_count{",
+                "mb2e_deploy_latency_seconds_bucket{", "mb2e_deploy_queue_state", "application=\"mb2e\"");
+        assertThat(HTTP.send(HttpRequest.newBuilder(
+                URI.create("http://127.0.0.1:" + managementPort + "/actuator/env")).build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(404);
+        for (String path : new String[] {"/actuator/prometheus", "/actuator/health", "/actuator"}) {
+            assertThat(HTTP.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).build(),
+                    HttpResponse.BodyHandlers.ofString()).statusCode()).as(path).isEqualTo(404);
+        }
     }
 
     @Test

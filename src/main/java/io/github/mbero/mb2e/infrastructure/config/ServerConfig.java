@@ -2,9 +2,11 @@ package io.github.mbero.mb2e.infrastructure.config;
 
 import io.github.mbero.mb2e.adapter.in.log.StepLog;
 import io.github.mbero.mb2e.adapter.in.web.DashboardApiController;
+import io.github.mbero.mb2e.adapter.in.web.DeployMetrics;
 import io.github.mbero.mb2e.adapter.in.web.DeployQueue;
 import io.github.mbero.mb2e.adapter.in.web.GithubWebhookController;
 import io.github.mbero.mb2e.adapter.in.web.HealthController;
+import io.github.mbero.mb2e.adapter.in.web.MicrometerDeployMetrics;
 import io.github.mbero.mb2e.adapter.in.web.PollScheduler;
 import io.github.mbero.mb2e.adapter.in.web.VideoQueue;
 import io.github.mbero.mb2e.adapter.in.web.WebRoutes;
@@ -18,6 +20,7 @@ import io.github.mbero.mb2e.domain.port.in.PipelineUseCase;
 import io.github.mbero.mb2e.domain.port.out.DeploymentHistory;
 import io.github.mbero.mb2e.domain.port.out.GitWorkspace;
 import io.github.mbero.mb2e.domain.service.DeployService;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.nio.file.Path;
 import java.time.Duration;
 import org.postgresql.ds.PGSimpleDataSource;
@@ -103,9 +106,15 @@ public class ServerConfig {
     /** Hands each finished deployment to the video queue when one exists; the deploy run never waits for it. */
     @Bean
     DeployQueue deployQueue(DeployUseCase deploy, DeploymentHistory history, StepLog log,
-            ObjectProvider<VideoQueue> videos) {
-        return new DeployQueue(deploy, history, log, SHUTDOWN_WAIT,
-                report -> videos.ifAvailable(queue -> queue.afterDeploy(report)));
+            ObjectProvider<VideoQueue> videos, ObjectProvider<MeterRegistry> registries) {
+        MeterRegistry registry = registries.getIfAvailable();
+        DeployQueue queue = new DeployQueue(deploy, history, log, SHUTDOWN_WAIT,
+                report -> videos.ifAvailable(videoQueue -> videoQueue.afterDeploy(report)),
+                registry == null ? DeployMetrics.NONE : new MicrometerDeployMetrics(registry));
+        if (registry != null) {
+            MicrometerDeployMetrics.bindState(registry, queue);
+        }
+        return queue;
     }
 
     @Bean

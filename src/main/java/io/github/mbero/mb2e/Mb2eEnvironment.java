@@ -32,7 +32,8 @@ final class Mb2eEnvironment extends StandardEnvironment {
             + BOOT_SECURITY + "oauth2.client.servlet.OAuth2ClientWebSecurityAutoConfiguration";
     /** All web security: the CLI and a server without the dashboard start none of it. */
     static final String SECURITY_AUTO_CONFIGURATION = BOOT_SECURITY + "servlet.SecurityAutoConfiguration,"
-            + BOOT_SECURITY + "servlet.SecurityFilterAutoConfiguration," + LOGIN_AUTO_CONFIGURATION;
+            + BOOT_SECURITY + "servlet.SecurityFilterAutoConfiguration," + LOGIN_AUTO_CONFIGURATION + ","
+            + "org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration";
     /** mb2e builds its own broker client only for the video hand-over; Boot's default would connect to localhost. */
     static final String BROKER_AUTO_CONFIGURATION = "org.springframework.boot.autoconfigure.jms.artemis.ArtemisAutoConfiguration";
 
@@ -105,6 +106,13 @@ final class Mb2eEnvironment extends StandardEnvironment {
         fixed.put("server.servlet.session.cookie.same-site", "lax");
         // The reverse proxy terminates TLS; its X-Forwarded-* headers make the login redirect use https.
         fixed.put("server.forward-headers-strategy", "native");
+        // Metrics: health and Prometheus only, on management.server.port (-1, no port, unless MB2E_MANAGEMENT_PORT).
+        fixed.put("management.endpoints.web.exposure.include", "health,prometheus");
+        fixed.put("management.endpoint.health.show-details", "never");
+        fixed.put("management.metrics.tags.application", "mb2e");
+        // Tomcat registers its thread pool for the tomcat_threads_* metrics only with its MBean registry on.
+        fixed.put("server.tomcat.mbeanregistry.enabled", true);
+        fixed.put("management.metrics.distribution.slo.http.server.requests", "50ms,100ms,250ms,500ms,1s,2500ms,5s");
         return build(json, fixed);
     }
 
