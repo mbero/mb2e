@@ -31,6 +31,9 @@ services:
     restart: unless-stopped
     # Longer than the 60 s that a run in progress may take to finish.
     stop_grace_period: 75s
+    # The JVM takes 75 % of the memory it sees; without a limit it sizes its heap from the whole host
+    # (877 MiB on a 4 GB VPS, about 250 MB on a workstation).
+    mem_limit: 768m
     read_only: true
     tmpfs:
       - /tmp
