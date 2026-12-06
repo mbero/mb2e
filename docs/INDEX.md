@@ -40,8 +40,10 @@ Open a document only when its title matches the question.
 | [`decisions/0014-video-candidates-go-to-mbve-over-artemis.md`](decisions/0014-video-candidates-go-to-mbve-over-artemis.md) | Hand the video candidates to mbve as one snapshot per deployment over ActiveMQ Artemis | decision | current | 2026-12-02 |
 | [`decisions/0015-deployment-history-in-postgresql.md`](decisions/0015-deployment-history-in-postgresql.md) | Keep the deployment history in PostgreSQL, one instance per host and one schema per service | decision | current | 2026-12-02 |
 | [`decisions/0016-shared-services-in-the-mb2e-compose.md`](decisions/0016-shared-services-in-the-mb2e-compose.md) | Run PostgreSQL and the Artemis broker in the mb2e compose file; mbve joins its network | decision | current | 2026-12-06 |
+| [`decisions/0017-self-hosted-observability-behind-an-ssh-tunnel.md`](decisions/0017-self-hosted-observability-behind-an-ssh-tunnel.md) | Self-host Grafana, Loki and Prometheus beside the services, reached through an SSH tunnel | decision | current | 2026-12-06 |
 | [`design/dashboard/CLAUDE_DESIGN_BRIEF.md`](design/dashboard/CLAUDE_DESIGN_BRIEF.md) | Dashboard design brief | knowledge | current | 2026-11-26 |
 | [`design/dashboard/DESIGN_HANDOFF.md`](design/dashboard/DESIGN_HANDOFF.md) | Dashboard design handoff | knowledge | current | 2026-11-26 |
+| [`knowledge/observability.md`](knowledge/observability.md) | Observability — how logs, metrics and the history reach Grafana | knowledge | current | 2026-12-06 |
 | [`knowledge/server-mode.md`](knowledge/server-mode.md) | Server mode — how a push becomes a deployed site | knowledge | current | 2026-12-06 |
 | [`knowledge/video-mode.md`](knowledge/video-mode.md) | Video mode — which notes qualify for a narrated video | knowledge | current | 2026-12-02 |
 | [`lessons-learned/server-deployment-playbook.md`](lessons-learned/server-deployment-playbook.md) | Server mode deployment — landscape and diagnostic playbooks | lesson | draft | 2026-12-06 |
