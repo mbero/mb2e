@@ -1,0 +1,10 @@
+# Override for a Mikrus VPS: the server runs an image built on the workstation, because it
+# has one vCPU and the image build runs Maven and Node.
+# Load the image as mb2e:<commit>, tag it mb2e:prod, then run from the folder of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.mikrus.yml up -d
+# The commit tag stays for a rollback: tag the older commit as mb2e:prod and run up -d again.
+services:
+  mb2e:
+    build: !reset null
+    image: mb2e:prod
+    pull_policy: never

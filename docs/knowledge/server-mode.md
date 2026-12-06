@@ -2,7 +2,7 @@
 title: Server mode — how a push becomes a deployed site
 type: knowledge
 status: current
-updated: 2026-12-02
+updated: 2026-12-06
 sources:
   - src/main/java/io/github/mbero/mb2e/ServerLauncher.java
   - src/main/java/io/github/mbero/mb2e/ServerEnvironment.java
@@ -54,7 +54,7 @@ Other facts:
 - The dashboard exists only when `MB2E_DASHBOARD_ALLOWED_LOGIN`, `MB2E_DASHBOARD_OAUTH_CLIENT_ID` and `MB2E_DASHBOARD_OAUTH_CLIENT_SECRET` are all set; a partial set is refused at start. Without them the server starts no web security and `/api/*` answers `404`.
 - UI: the image builds `ui/` in a Node stage and copies the result to `/opt/mb2e/dashboard` (`MB2E_DASHBOARD_FILES`). `DashboardFiles` serves it under `/dashboard/`: a path without a file extension gets `index.html`, a missing or unreadable asset or a path outside the folder gets `404`. Hashed bundles are cached for a year, `index.html` never. The shell is public; it holds no data. Without a built UI the server logs one warning and `/dashboard/` answers `404`. The jar and the Maven build contain no Node and no UI files.
 - The database is required: `MB2E_DB_URL`, `MB2E_DB_USER`, `MB2E_DB_PASSWORD` (or `_FILE`), optional `MB2E_DB_SCHEMA`. At start-up Flyway migrates the schema; a database that cannot be reached or migrated stops the start. After the start each call opens one connection (5 s connect limit, 30 s socket limit).
-- `deploy/Caddyfile` is the example proxy: TLS, HSTS, a 25 MiB body limit, and a forward to `127.0.0.1:8080`. The service trusts `X-Forwarded-Proto` from a private address, so the OAuth callback address uses `https`.
+- `deploy/Caddyfile` is the example proxy: TLS, HSTS, a 25 MiB body limit, and a forward to `127.0.0.1:8080`. The service trusts `X-Forwarded-Proto` from a private address, so the OAuth callback address uses `https`. `deploy/Caddyfile.mikrus` is the variant for a Mikrus VPS: the Mikrus proxy ends HTTPS and connects from a public IPv6 address, so Caddy runs without TLS on port 80 and sets `X-Forwarded-Proto https` itself; `deploy/docker-compose.mikrus.yml` runs the image `mb2e:prod` built on the workstation.
 - Login: GitHub OAuth with no scope, for one login (case-insensitive). The optional `MB2E_DASHBOARD_ALLOWED_ID` also requires the numeric account id, which survives a rename of the login; without it a login that the owner gave up and someone else registered would pass. The GitHub token is dropped after the user name is read (`DiscardedClientRepository`). Another account is redirected to `/dashboard/denied?login=...` and gets no session.
 - Session cookie `mb2e_session`: `HttpOnly`, `Secure`, `SameSite=Lax`, idle limit 30 minutes, total limit 12 hours (`SessionLifetimeFilter`). Lax, not Strict: GitHub's redirect back to `/login/oauth2/code/github` is a cross-site navigation, and a Strict cookie would lose the login state.
 - `/api/*` without a session answers `401 {"error":"Sign in first."}`. `POST /api/logout` needs the `XSRF-TOKEN` cookie value in the `X-XSRF-TOKEN` header and answers `204`. The webhook and `/healthz` stay outside the login.
