@@ -2,7 +2,7 @@
 title: Ecosystem context
 type: context
 status: draft
-updated: 2026-12-02
+updated: 2026-12-06
 sources:
   - README.md
   - src/main/java/io/github/mbero/mb2e/domain/service/RemoteGuard.java
@@ -31,7 +31,7 @@ Without this file, an agent searches this repository for an answer that is not h
 | Pages repository | `https://github.com/<owner>/<owner>.github.io` | Receives the site. GitHub Pages serves it. mb2e writes into its local clone (`README.md:338-342`). |
 | Obsidian vault | a local folder; no repository is necessary | Source of the notes. mb2e only reads it. |
 | mbve | `https://github.com/mbero/mbve` | The video engine. It receives the video snapshots from the queue and makes the videos (ADR 0014). |
-| ActiveMQ Artemis | a broker on the host | Carries one snapshot per deployment from mb2e to mbve. |
+| ActiveMQ Artemis | the service `artemis` of `docker-compose.yml` (ADR 0016) | Carries one snapshot per deployment from mb2e to mbve. |
 | service-spec-harness | a separate local working copy, next to the clone of mb2e; its repository URL is not verified | Holds the specification and the acceptance cases of mb2e. The owner wants it to be the binding specification (2026-11-13). |
 
 > Use the repository URL, not a local path. A local path breaks on every other

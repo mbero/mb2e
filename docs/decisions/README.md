@@ -2,7 +2,7 @@
 title: Architecture Decision Records
 type: context
 status: current
-updated: 2026-12-02
+updated: 2026-12-06
 sources: []
 tags: [meta, decisions]
 ---
@@ -63,6 +63,7 @@ question a new person asks six months later: *why is it built this way?*
 | [0013](0013-video-dry-run-in-the-cli.md) | Offer the video selection as a CLI dry run before any server work | accepted | 2026-11-30 |
 | [0014](0014-video-candidates-go-to-mbve-over-artemis.md) | Hand the video candidates to mbve as one snapshot per deployment over ActiveMQ Artemis | accepted | 2026-12-02 |
 | [0015](0015-deployment-history-in-postgresql.md) | Keep the deployment history in PostgreSQL, one instance per host and one schema per service | accepted | 2026-12-02 |
+| [0016](0016-shared-services-in-the-mb2e-compose.md) | Run PostgreSQL and the Artemis broker in the mb2e compose file; mbve joins its network | accepted | 2026-12-06 |
 
 > Add a row for every new ADR. `bootstrap/check.sh` reports a file missing from
 > this table.

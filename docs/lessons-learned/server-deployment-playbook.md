@@ -2,7 +2,7 @@
 title: Server mode deployment — landscape and diagnostic playbooks
 type: lesson
 status: draft
-updated: 2026-12-02
+updated: 2026-12-06
 sources:
   - docker-compose.yml
   - .env.example
@@ -29,6 +29,8 @@ The container runs `mb2e serve`. It receives a GitHub push webhook and pushes th
 | `MB2E_WORKSPACE` | `/var/lib/mb2e` | `docker-compose.yml` | One volume, one container |
 | `stop_grace_period` | `75s` | `docker-compose.yml` | Longer than the 60 s that a run may need to finish |
 | `MB2E_DB_URL`, `MB2E_DB_USER`, `MB2E_DB_PASSWORD_FILE` | `postgres:5432/apps`, `mb2e`, `secrets/mb2e_db_password` | `docker-compose.yml` | The history; without the database the service does not start |
+| `MB2E_VIDEO_BROKER_URL`, `MB2E_VIDEO_BROKER_USER`, `MB2E_VIDEO_BROKER_PASSWORD_FILE` | `artemis:61616`, `apps`, `secrets/broker_password` | `docker-compose.yml` | The video hand-over to mbve; a broker that does not answer gives `step=video-handoff outcome=failed`, never a failed deployment |
+| `secrets/` | mode `700`; the files keep the default mode | host folder | Compose mounts each file as it is; a file with mode `600` owned by root cannot be read by the container users |
 
 ---
 
@@ -47,6 +49,12 @@ curl -fsS http://127.0.0.1:8080/healthz
 **Symptoms:** the container exits with code 1 at once.
 **Check:** `docker compose logs mb2e`. The log has one line. It names the variable that is missing or wrong, the lock file, or the schema that cannot be migrated.
 **Action:** fix the variable in `.env`. For the lock file, stop the second container that uses the volume. For the schema, check `docker compose ps postgres` and `docker compose logs postgres`; a wrong password gives `password authentication failed for user "mb2e"`. The init script runs only on an empty volume, so a changed password file needs `ALTER ROLE mb2e PASSWORD '...'` in `psql`.
+
+### Failure mode 1a — the broker restarts in a loop
+
+**Symptoms:** `docker compose ps` shows `artemis` as `Restarting`; mb2e waits for it.
+**Check:** `docker compose logs artemis`. `Initial heap size set to a larger value than the maximum heap size` means that the broker instance was created without `--java-options -Xms64M` (seen on 2026-12-06).
+**Action:** fix `EXTRA_ARGS` and remove the volume `artemis-data`; the instance is created again on the next start. Messages in it are lost, and the next deployment sends a new snapshot.
 
 ### Failure mode 2 — GitHub shows a delivery error
 

@@ -2,7 +2,7 @@
 title: Knowledge base index
 type: context
 status: current
-updated: 2026-12-03
+updated: 2026-12-06
 sources: []
 tags: [meta, index]
 ---
@@ -19,7 +19,7 @@ Open a document only when its title matches the question.
 | [`context/architecture.md`](context/architecture.md) | Architecture | context | draft | 2026-12-03 |
 | [`context/conventions.md`](context/conventions.md) | Development conventions | context | draft | 2026-12-02 |
 | [`context/domain.md`](context/domain.md) | Business domain | context | draft | 2026-12-02 |
-| [`context/ecosystem.md`](context/ecosystem.md) | Ecosystem context | context | draft | 2026-12-02 |
+| [`context/ecosystem.md`](context/ecosystem.md) | Ecosystem context | context | draft | 2026-12-06 |
 | [`context/glossary.md`](context/glossary.md) | Glossary | context | draft | 2026-12-02 |
 | [`context/local-setup.md`](context/local-setup.md) | Local setup | context | draft | 2026-12-02 |
 | [`context/overview.md`](context/overview.md) | Project overview | context | draft | 2026-12-02 |
@@ -39,11 +39,12 @@ Open a document only when its title matches the question.
 | [`decisions/0013-video-dry-run-in-the-cli.md`](decisions/0013-video-dry-run-in-the-cli.md) | Offer the video selection as a CLI dry run before any server work | decision | current | 2026-11-30 |
 | [`decisions/0014-video-candidates-go-to-mbve-over-artemis.md`](decisions/0014-video-candidates-go-to-mbve-over-artemis.md) | Hand the video candidates to mbve as one snapshot per deployment over ActiveMQ Artemis | decision | current | 2026-12-02 |
 | [`decisions/0015-deployment-history-in-postgresql.md`](decisions/0015-deployment-history-in-postgresql.md) | Keep the deployment history in PostgreSQL, one instance per host and one schema per service | decision | current | 2026-12-02 |
+| [`decisions/0016-shared-services-in-the-mb2e-compose.md`](decisions/0016-shared-services-in-the-mb2e-compose.md) | Run PostgreSQL and the Artemis broker in the mb2e compose file; mbve joins its network | decision | current | 2026-12-06 |
 | [`design/dashboard/CLAUDE_DESIGN_BRIEF.md`](design/dashboard/CLAUDE_DESIGN_BRIEF.md) | Dashboard design brief | knowledge | current | 2026-11-26 |
 | [`design/dashboard/DESIGN_HANDOFF.md`](design/dashboard/DESIGN_HANDOFF.md) | Dashboard design handoff | knowledge | current | 2026-11-26 |
 | [`knowledge/server-mode.md`](knowledge/server-mode.md) | Server mode — how a push becomes a deployed site | knowledge | current | 2026-12-02 |
 | [`knowledge/video-mode.md`](knowledge/video-mode.md) | Video mode — which notes qualify for a narrated video | knowledge | current | 2026-12-02 |
-| [`lessons-learned/server-deployment-playbook.md`](lessons-learned/server-deployment-playbook.md) | Server mode deployment — landscape and diagnostic playbooks | lesson | draft | 2026-12-02 |
+| [`lessons-learned/server-deployment-playbook.md`](lessons-learned/server-deployment-playbook.md) | Server mode deployment — landscape and diagnostic playbooks | lesson | draft | 2026-12-06 |
 | [`qa/project-rules.md`](qa/project-rules.md) | Project exceptions to the global coding rules | lesson | current | 2026-11-26 |
 | [`qa/review-ignore.md`](qa/review-ignore.md) | Known false alarms of code review in this project | lesson | current | 2026-11-25 |
 | [`qa/review-learnings.md`](qa/review-learnings.md) | Register of code-review findings that may recur | lesson | current | 2026-11-25 |
