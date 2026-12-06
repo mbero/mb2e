@@ -62,6 +62,8 @@ services:
       - mbve_db_password
     # Small settings for a host with 4 GB of memory that also runs the services.
     command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=20", "-c", "work_mem=4MB"]
+    # A cap keeps one service from taking the memory of the whole host; the peak was 56 MiB.
+    mem_limit: 256m
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./deploy/postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
@@ -85,6 +87,8 @@ services:
         --no-amqp-acceptor --no-mqtt-acceptor --no-stomp-acceptor --no-hornetq-acceptor
     # The image takes the password only from a variable; read it from the secret file at start.
     entrypoint: ["/bin/bash", "-c", "ARTEMIS_PASSWORD=\"$$(cat /run/secrets/broker_password)\" exec /docker-run.sh run"]
+    # The heap is 256 MiB (--java-memory); the rest is metaspace, threads and buffers. The peak was 199 MiB.
+    mem_limit: 512m
     secrets:
       - broker_password
     volumes:
