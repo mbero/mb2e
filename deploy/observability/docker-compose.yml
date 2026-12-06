@@ -1,0 +1,143 @@
+# Observability of the services on one host: Grafana Alloy collects the container logs and the host and
+# container metrics, Loki keeps the logs, Prometheus keeps the metrics, Grafana shows them.
+# Start the mb2e compose first: Grafana reads the deployment history from its PostgreSQL.
+# Grafana listens on the loopback only; open it through an SSH tunnel:
+#   ssh -L 3000:127.0.0.1:3000 -p <ssh-port> root@<host>   then http://localhost:3000
+# Run from this folder: docker compose up -d
+name: observability
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  loki:
+    logging: *logging
+    image: grafana/loki:3.6.8
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./loki.yaml:/etc/loki/config.yaml:ro
+      - loki-data:/loki
+    mem_limit: 256m
+    read_only: true
+    tmpfs:
+      - /tmp
+    # No health check: the Loki image has no shell and no HTTP client. Alloy and Grafana retry until
+    # Loki answers on /ready.
+    restart: unless-stopped
+
+  prometheus:
+    logging: *logging
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      # Alloy pushes the metrics; Prometheus scrapes only itself.
+      - --web.enable-remote-write-receiver
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    mem_limit: 256m
+    read_only: true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:9090/-/ready"]
+      interval: 15s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  alloy:
+    logging: *logging
+    image: grafana/alloy:v1.22.0
+    # A fixed host name gives the metrics one "instance" label that survives a new container.
+    hostname: mikrus
+    command: ["run", "/etc/alloy/config.alloy", "--storage.path=/var/lib/alloy/data", "--server.http.listen-addr=0.0.0.0:12345"]
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy/data
+      # The Docker API gives the container list and the logs. It is root-equivalent even when mounted
+      # read-only; Alloy runs no other code and publishes no port.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # cAdvisor reads the container stats through containerd and the cgroup tree of the host.
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    cgroup: host
+    # No mem_limit on purpose: in an LXC container (Mikrus) /proc/meminfo shows the memory limit of the
+    # reader's cgroup, so with a limit the host memory panels would show the limit of Alloy, not the host.
+    # GOMEMLIMIT keeps the Go heap small instead.
+    environment:
+      GOMEMLIMIT: 200MiB
+    depends_on:
+      loki:
+        condition: service_started
+      prometheus:
+        condition: service_healthy
+    restart: unless-stopped
+
+  grafana:
+    logging: *logging
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_LOG_MODE: console
+    secrets:
+      - grafana_admin_password
+      - grafana_db_password
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana-dashboards:ro
+      - grafana-data:/var/lib/grafana
+    # The loopback only: no public port. Open it through an SSH tunnel.
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks:
+      - default
+      - mb2e
+    # Grafana 13 stopped at 255 of 256 MiB during its first start on the server.
+    mem_limit: 512m
+    depends_on:
+      loki:
+        condition: service_started
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+networks:
+  default:
+    name: observability
+  mb2e:
+    name: mb2e
+    external: true
+
+secrets:
+  grafana_admin_password:
+    file: ./secrets/grafana_admin_password
+  grafana_db_password:
+    file: ./secrets/grafana_db_password
+
+volumes:
+  loki-data:
+  prometheus-data:
+  alloy-data:
+  grafana-data:

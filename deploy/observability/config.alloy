@@ -1,0 +1,123 @@
+// Grafana Alloy: container logs to Loki, host and container metrics to Prometheus.
+
+// ---- Logs ----------------------------------------------------------------------------------------
+
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// Labels with few values only: the Compose project, the service and the container name.
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "project"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  relabel_rules = discovery.relabel.containers.rules
+  forward_to    = [loki.process.steps.receiver]
+}
+
+// mb2e writes "HH:mm:ss.SSS LEVEL logger - message". A step line has the message
+// "step=<name> outcome=<result> key=value ...": step and outcome become labels; traceId stays in the line.
+loki.process "steps" {
+  stage.match {
+    selector = "{service=\"mb2e\"}"
+
+    stage.regex {
+      expression = "^\\S+\\s+(?P<level>[A-Z]+)\\s+(?P<logger>\\S+)\\s+-\\s+(?P<message>.*)$"
+    }
+    stage.labels {
+      values = { level = "" }
+    }
+
+    stage.match {
+      selector = "{service=\"mb2e\"} |~ \"mb2e\\\\.step - step=\""
+
+      stage.logfmt {
+        mapping = { step = "", outcome = "" }
+        source  = "message"
+      }
+      stage.labels {
+        values = { step = "", outcome = "" }
+      }
+    }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// ---- Metrics -------------------------------------------------------------------------------------
+
+prometheus.exporter.unix "host" {
+  procfs_path = "/host/proc"
+  sysfs_path  = "/host/sys"
+  rootfs_path = "/rootfs"
+}
+
+prometheus.exporter.cadvisor "containers" {
+  docker_host      = "unix:///var/run/docker.sock"
+  docker_only      = true
+  storage_duration = "2m"
+}
+
+prometheus.scrape "host" {
+  targets         = prometheus.exporter.unix.host.targets
+  forward_to      = [prometheus.remote_write.local.receiver]
+  scrape_interval = "30s"
+  job_name        = "host"
+}
+
+prometheus.scrape "containers" {
+  targets         = prometheus.exporter.cadvisor.containers.targets
+  forward_to      = [prometheus.relabel.containers.receiver]
+  scrape_interval = "30s"
+  job_name        = "containers"
+}
+
+// cAdvisor copies every Docker label of a container into the series. Keep the Compose project and service
+// only; the image labels and the config hashes would make many series without use.
+prometheus.relabel "containers" {
+  forward_to = [prometheus.remote_write.local.receiver]
+
+  rule {
+    action        = "replace"
+    source_labels = ["container_label_com_docker_compose_project"]
+    target_label  = "project"
+  }
+  rule {
+    action        = "replace"
+    source_labels = ["container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    action = "labeldrop"
+    regex  = "container_label_.*"
+  }
+}
+
+prometheus.remote_write "local" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
+  }
+}
