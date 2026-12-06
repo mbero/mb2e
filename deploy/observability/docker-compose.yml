@@ -4,6 +4,9 @@
 # Grafana listens on the loopback only; open it through an SSH tunnel:
 #   ssh -L 3000:127.0.0.1:3000 -p <ssh-port> root@<host>   then http://localhost:3000
 # Run from this folder: docker compose up -d
+#
+# Memory: every Go service gets GOMEMLIMIT at about 80 % of its mem_limit, so the garbage collector works
+# harder before the kernel OOM killer stops the container. The provider counts every OOM kill on the host.
 name: observability
 
 x-logging: &logging
@@ -17,10 +20,13 @@ services:
     logging: *logging
     image: grafana/loki:3.6.8
     command: ["-config.file=/etc/loki/config.yaml"]
+    environment:
+      GOMEMLIMIT: 300MiB
     volumes:
       - ./loki.yaml:/etc/loki/config.yaml:ro
       - loki-data:/loki
-    mem_limit: 256m
+    # The peak was 252 MiB under a 256 MiB limit on the first day.
+    mem_limit: 384m
     read_only: true
     tmpfs:
       - /tmp
@@ -37,6 +43,8 @@ services:
       - --storage.tsdb.retention.time=30d
       # Alloy pushes the metrics; Prometheus scrapes only itself.
       - --web.enable-remote-write-receiver
+    environment:
+      GOMEMLIMIT: 200MiB
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
@@ -94,6 +102,9 @@ services:
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      # Each bundled data source runs as its own process of 25-40 MiB. Keep Loki, Prometheus and PostgreSQL.
+      GF_PLUGINS_DISABLE_PLUGINS: cloudwatch,elasticsearch,grafana-pyroscope-datasource,influxdb,jaeger,mssql,mysql,opentsdb,stackdriver,tempo,zipkin,grafana-azure-monitor-datasource,graphite
+      GOMEMLIMIT: 400MiB
       GF_LOG_MODE: console
     secrets:
       - grafana_admin_password
@@ -108,7 +119,7 @@ services:
     networks:
       - default
       - mb2e
-    # Grafana 13 stopped at 255 of 256 MiB during its first start on the server.
+    # Grafana 13 was OOM-killed again and again under 256 MiB during its first start on the server.
     mem_limit: 512m
     depends_on:
       loki:
