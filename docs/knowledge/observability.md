@@ -77,6 +77,35 @@ Copy the folder from macOS with `COPYFILE_DISABLE=1 tar --no-xattrs`; Grafana re
 | Alloy `cgroup: host`, containerd socket, `/sys/fs/cgroup` | mounted read-only | cAdvisor finds the containers only with them |
 | Role `grafana` | `SELECT` on `mb2e.deployments`, `default_transaction_read_only` | A `DELETE` fails with `read-only transaction` |
 
+### Read the logs
+
+In Grafana, the dashboard "mb2e service" has the panels "Step lines" and "Warnings and errors". For other questions, open *Explore*, choose **Loki** and type a query in *Code* mode:
+
+| To see | Query |
+|---|---|
+| All lines of mb2e | `{service="mb2e"}` |
+| Deployments | `{service="mb2e", step="deploy"}` |
+| Failed deployments | `{service="mb2e", step="deploy", outcome="failed"}` |
+| Webhook deliveries | `{service="mb2e", step="webhook"}` |
+| Dashboard sign-ins | `{service="mb2e", step="login"}` |
+| Errors of mb2e | `{service="mb2e", level="ERROR"}` |
+| PostgreSQL, the broker | `{service="postgres"}`, `{service="artemis"}` |
+| The observability stack | `{project="observability"}` |
+| One run, by its trace id | `{service="mb2e"} \|= "traceId=<id>"` |
+
+Without Grafana, on the host:
+
+| To see | Command |
+|---|---|
+| mb2e, live | `docker logs -f --tail 100 mb2e-mb2e-1` |
+| Step lines only | `docker logs mb2e-mb2e-1 2>&1 \| grep mb2e.step` |
+| The step log in the volume (survives a new image) | `docker exec mb2e-mb2e-1 tail -n 100 /var/lib/mb2e/logs/steps.log` |
+| Caddy | `journalctl -u caddy --since today` |
+| Backups and restore tests | `journalctl -t mb2e-backup --since -8d` |
+| The observability stack | `docker compose logs --tail 50 <service>` in its folder |
+
+Kept: container logs 5 × 10 MB per service, Loki 30 days, the step log without a limit (a few hundred bytes per step).
+
 ### Alerts by e-mail
 
 Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` every minute and sends e-mail through the SMTP relay of Brevo. Critical alerts go out at once and again every hour while they last; warnings are grouped into one e-mail at most every 4 hours. Each alert also sends a resolved e-mail.
