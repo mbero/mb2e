@@ -65,8 +65,7 @@ Copy the folder from macOS with `COPYFILE_DISABLE=1 tar --no-xattrs`; Grafana re
 | Dashboard | Shows |
 |---|---|
 | mb2e service | Last deployment, deployments by outcome per day, history table, webhook deliveries, video hand-over, warnings and errors, step lines |
-| mb2e JVM | Heap and heap after GC, memory pools, GC pauses and overhead, threads, Tomcat threads, HTTP rate, 5xx share and p95 by URI, deployment run time, wait and outcomes, error and warning log events |
-| Mikrus host | Host memory, disk and CPU; memory and CPU of each container and memory against its limit; container starts; OOM kills per container in the last 24 hours |
+| Mikrus host | Sections: **Overview** (memory, CPU, disk, containers, 24 h availability, OOM kills); **Memory** (host breakdown into processes, page cache and free; working set and page cache per container; usage against the limit; sum of limits against the host); **Pressure** (PSI: time waiting for memory and CPU, host and per container); **CPU** (by mode including `steal`, load average against the vCPU count, per container); **Disk** (free space with a 7-day forecast, reads and writes per container, Prometheus data size); **Network** (host and per container, established TCP connections); **Availability** (`/healthz` response time, status, 7-day availability); **Containers** (starts, OOM kills) |
 
 ### Configuration that matters
 
@@ -82,6 +81,35 @@ Copy the folder from macOS with `COPYFILE_DISABLE=1 tar --no-xattrs`; Grafana re
 | mb2e `MB2E_MANAGEMENT_PORT` | `8081`, not published | Only `health` and `prometheus` answer, and only on this port; the main port answers `404` for `/actuator/*` ([ADR 0018](../decisions/0018-jvm-metrics-on-a-management-port.md)) |
 | Alloy `networks` | `default`, `mb2e` | Alloy reaches the metrics port by the service name |
 | Role `grafana` | `SELECT` on `mb2e.deployments`, `default_transaction_read_only` | A `DELETE` fails with `read-only transaction` |
+
+### Read the logs
+
+In Grafana, the dashboard "mb2e service" has the panels "Step lines" and "Warnings and errors". For other questions, open *Explore*, choose **Loki** and type a query in *Code* mode:
+
+| To see | Query |
+|---|---|
+| All lines of mb2e | `{service="mb2e"}` |
+| Deployments | `{service="mb2e", step="deploy"}` |
+| Failed deployments | `{service="mb2e", step="deploy", outcome="failed"}` |
+| Webhook deliveries | `{service="mb2e", step="webhook"}` |
+| Dashboard sign-ins | `{service="mb2e", step="login"}` |
+| Errors of mb2e | `{service="mb2e", level="ERROR"}` |
+| PostgreSQL, the broker | `{service="postgres"}`, `{service="artemis"}` |
+| The observability stack | `{project="observability"}` |
+| One run, by its trace id | `{service="mb2e"} \|= "traceId=<id>"` |
+
+Without Grafana, on the host:
+
+| To see | Command |
+|---|---|
+| mb2e, live | `docker logs -f --tail 100 mb2e-mb2e-1` |
+| Step lines only | `docker logs mb2e-mb2e-1 2>&1 \| grep mb2e.step` |
+| The step log in the volume (survives a new image) | `docker exec mb2e-mb2e-1 tail -n 100 /var/lib/mb2e/logs/steps.log` |
+| Caddy | `journalctl -u caddy --since today` |
+| Backups and restore tests | `journalctl -t mb2e-backup --since -8d` |
+| The observability stack | `docker compose logs --tail 50 <service>` in its folder |
+
+Kept: container logs 5 × 10 MB per service, Loki 30 days, the step log without a limit (a few hundred bytes per step).
 
 ### Alerts by e-mail
 
@@ -114,7 +142,9 @@ Every container has a `mem_limit`, and every runtime inside it has its own lower
 ### LXC notes (Mikrus)
 
 - `/proc/meminfo` in a container shows the memory limit of that container. With a limit on Alloy the host panels showed 256 MiB, so Alloy has none.
-- `node_cpu_seconds_total` counts the CPUs of the physical host. The CPU panel uses the root cgroup: `rate(container_cpu_usage_seconds_total{id="/"}[...])`, where `1.0` is the one vCPU.
+- With `cgroup: host` on Alloy, `node_cpu_seconds_total` and `node_load*` show the one vCPU of the VPS (without it they showed the 8 CPUs of the physical host). The root cgroup `container_cpu_usage_seconds_total{id="/"}` gives the same busy share.
+- `node_boot_time_seconds` is the start of the physical host, not of the VPS: the dashboard has no uptime panel.
+- Pressure (PSI) of the VPS is `container_pressure_*{id="/"}`.
 - The Loki image has no shell and no HTTP client, so Loki has no health check. Alloy and Grafana retry until it answers.
 
 ### Evidence
