@@ -12,6 +12,8 @@ sources:
   - deploy/observability/create-grafana-role.sh
   - deploy/observability/grafana/provisioning/alerting/rules.yaml
   - deploy/observability/grafana/provisioning/alerting/contact-points.yaml
+  - deploy/observability/grafana/dashboards/mb2e-jvm.json
+  - src/main/java/io/github/mbero/mb2e/adapter/in/web/MicrometerDeployMetrics.java
 tags: [deploy, observability]
 ---
 
@@ -55,6 +57,7 @@ Copy the folder from macOS with `COPYFILE_DISABLE=1 tar --no-xattrs`; Grafana re
 | Container logs (Docker API) | Alloy `loki.source.docker` | Loki | `project`, `service`, `container`; for mb2e also `level`, `step`, `outcome` |
 | Host (`/proc`, `/sys`) | Alloy `prometheus.exporter.unix` | Prometheus | `node_*`, `instance="mikrus"` |
 | Containers (cgroups, containerd) | Alloy `prometheus.exporter.cadvisor` | Prometheus | `container_*` with `name`, `project`, `service` |
+| mb2e JVM, HTTP, deployments (`/actuator/prometheus` on `mb2e:8081`, network `mb2e`) | Alloy `prometheus.scrape "mb2e"`, every 30 s | Prometheus | `jvm_*`, `http_server_requests_*`, `tomcat_*`, `mb2e_deploy_*`; `job="mb2e"`, `application="mb2e"` |
 | Deployment history | Grafana | PostgreSQL | `mb2e.deployments`, role `grafana` |
 
 ### Dashboards
@@ -75,6 +78,8 @@ Copy the folder from macOS with `COPYFILE_DISABLE=1 tar --no-xattrs`; Grafana re
 | `GF_PLUGINS_DISABLE_PLUGINS` | every bundled data source except Loki, Prometheus, PostgreSQL | Each bundled data source runs as its own process of 25–40 MiB; 14 processes became 3 |
 | Alloy `GOMEMLIMIT` | `200MiB` | Keeps the Go heap small without a container limit |
 | Alloy `cgroup: host`, containerd socket, `/sys/fs/cgroup` | mounted read-only | cAdvisor finds the containers only with them |
+| mb2e `MB2E_MANAGEMENT_PORT` | `8081`, not published | Only `health` and `prometheus` answer, and only on this port; the main port answers `404` for `/actuator/*` ([ADR 0018](../decisions/0018-jvm-metrics-on-a-management-port.md)) |
+| Alloy `networks` | `default`, `mb2e` | Alloy reaches the metrics port by the service name |
 | Role `grafana` | `SELECT` on `mb2e.deployments`, `default_transaction_read_only` | A `DELETE` fails with `read-only transaction` |
 
 ### Read the logs

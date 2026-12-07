@@ -48,6 +48,7 @@ class DashboardLoginEndToEndTest {
     private static final List<String> tokenRequests = new ArrayList<>();
     private static ConfigurableApplicationContext context;
     private static int port;
+    private static int managementPort;
     private static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
 
     /** A browser in a few lines: it keeps cookies by name and sends them back, whatever their flags. */
@@ -156,6 +157,10 @@ class DashboardLoginEndToEndTest {
             port = free.getLocalPort();
         }
         properties.put("server.port", port);
+        try (ServerSocket free = new ServerSocket(0)) {
+            managementPort = free.getLocalPort();
+        }
+        properties.put("management.server.port", managementPort);
         context = new SpringApplicationBuilder(Mb2eApplication.class)
                 .environment(Mb2eEnvironment.forServer(null, properties)).bannerMode(Banner.Mode.OFF).run();
     }
@@ -263,6 +268,20 @@ class DashboardLoginEndToEndTest {
         HttpResponse<String> unsigned = browser.post("/webhook/github", Map.of("X-GitHub-Event", "push"));
         assertThat(unsigned.statusCode()).isEqualTo(401);
         assertThat(unsigned.body()).doesNotContain("CSRF");
+    }
+
+    @Test
+    void withTheLoginOnTheMetricsStayOnTheManagementPortWithoutASession() throws Exception {
+        HttpResponse<String> metrics = HTTP.send(HttpRequest.newBuilder(
+                URI.create("http://127.0.0.1:" + managementPort + "/actuator/prometheus")).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(metrics.statusCode()).isEqualTo(200);
+        assertThat(metrics.body()).contains("jvm_memory_used_bytes{");
+        HttpResponse<String> publicPort = HTTP.send(HttpRequest.newBuilder(
+                URI.create("http://127.0.0.1:" + port + "/actuator/prometheus")).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(publicPort.statusCode()).isEqualTo(404);
+        assertThat(publicPort.body()).doesNotContain("jvm_");
     }
 
     @Test

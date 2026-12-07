@@ -98,7 +98,14 @@ final class ServerEnvironment {
         out.put("mb2e.server.workspace", workspace);
         out.put("mb2e.server.sync-on-start", bool("MB2E_SYNC_ON_START", true));
         out.put("mb2e.server.poll-interval-seconds", poll());
-        out.put("server.port", number("MB2E_HTTP_PORT", 8080, 1, 65535));
+        long httpPort = number("MB2E_HTTP_PORT", 8080, 1, 65535);
+        out.put("server.port", httpPort);
+        // The metrics answer only on their own port, which Compose does not publish; unset means no port.
+        long managementPort = number("MB2E_MANAGEMENT_PORT", -1, 1, 65535);
+        if (managementPort == httpPort) {
+            throw refused("MB2E_MANAGEMENT_PORT must differ from MB2E_HTTP_PORT.");
+        }
+        out.put("management.server.port", managementPort);
         out.put("mb2e.template.path", template);
         out.put("mb2e.tag", optional("MB2E_TAG", "blog-ready"));
         out.put("mb2e.inline-tags", bool("MB2E_INLINE_TAGS", false));

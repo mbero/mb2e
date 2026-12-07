@@ -48,6 +48,7 @@ public class DeployQueue implements DeployTrigger, LatestDeploy, DisposableBean 
     private final StepLog log;
     private final Duration shutdownWait;
     private final Consumer<DeployReport> afterRun;
+    private final DeployMetrics metrics;
     private final ThreadPoolExecutor executor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
             new ArrayBlockingQueue<>(1), runnable -> {
                 Thread thread = new Thread(runnable, "mb2e-deploy");
@@ -65,11 +66,18 @@ public class DeployQueue implements DeployTrigger, LatestDeploy, DisposableBean 
     /** Also hands each finished report to {@code afterRun}, outside the run; its failure is only logged. */
     public DeployQueue(DeployUseCase deploy, DeploymentHistory history, StepLog log, Duration shutdownWait,
             Consumer<DeployReport> afterRun) {
+        this(deploy, history, log, shutdownWait, afterRun, DeployMetrics.NONE);
+    }
+
+    /** Also gives the timing of each finished run to {@code metrics}; its failure is only logged. */
+    public DeployQueue(DeployUseCase deploy, DeploymentHistory history, StepLog log, Duration shutdownWait,
+            Consumer<DeployReport> afterRun, DeployMetrics metrics) {
         this.deploy = deploy;
         this.history = history;
         this.log = log;
         this.shutdownWait = shutdownWait;
         this.afterRun = afterRun;
+        this.metrics = metrics;
     }
 
     @Override
@@ -77,8 +85,9 @@ public class DeployQueue implements DeployTrigger, LatestDeploy, DisposableBean 
         if (executor.isShutdown()) {
             return Result.STOPPED;
         }
+        Instant triggeredAt = Instant.now();
         try {
-            executor.execute(() -> run(reason));
+            executor.execute(() -> run(reason, triggeredAt));
             return Result.QUEUED;
         } catch (RejectedExecutionException rejected) {
             return executor.isShutdown() ? Result.STOPPED : Result.COALESCED;
@@ -98,24 +107,31 @@ public class DeployQueue implements DeployTrigger, LatestDeploy, DisposableBean 
         return running ? State.RUNNING : State.IDLE;
     }
 
-    private void run(String reason) {
+    private void run(String reason, Instant triggeredAt) {
         running = true;
+        Instant startedAt = Instant.now();
         try {
             DeployReport report = deploy.deploy(reason);
             log.deploy(report);
-            finish(report);
+            finish(report, triggeredAt, startedAt);
         } catch (RuntimeException failure) {
             log.failure("deploy", failure);
-            finish(crashed(reason, failure));
+            finish(crashed(reason, failure), triggeredAt, startedAt);
         } finally {
             running = false;
         }
     }
 
-    private void finish(DeployReport report) {
+    private void finish(DeployReport report, Instant triggeredAt, Instant startedAt) {
         Instant finishedAt = Instant.now();
         last = new Last(report, finishedAt);
         remember(Deployment.of(report, finishedAt));
+        try {
+            metrics.finished(report.outcome(), Duration.between(triggeredAt, startedAt),
+                    Duration.between(startedAt, finishedAt));
+        } catch (RuntimeException failure) {
+            log.failure("metrics", failure);
+        }
         try {
             afterRun.accept(report);
         } catch (RuntimeException failure) {

@@ -43,6 +43,15 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
+    <!-- JVM, HTTP and deployment metrics of the server mode on a separate management port (Mb2eEnvironment). -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-registry-prometheus</artifactId>
+    </dependency>
     <!-- The dashboard login of the server mode; the CLI excludes their auto-configuration (Mb2eEnvironment). -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
