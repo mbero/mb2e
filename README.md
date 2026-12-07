@@ -412,6 +412,7 @@ Settings are `MB2E_*` environment variables. A secret may come from a file: set 
 | `MB2E_WORKSPACE` | no | `/var/lib/mb2e` | Where the two clones and the lock file live. Use one volume. |
 | `MB2E_TEMPLATE_PATH` | no | `/opt/mb2e/template/mbs-blog` | The site template inside the image. |
 | `MB2E_HTTP_PORT` | no | `8080` | The port of the web server inside the container. |
+| `MB2E_MANAGEMENT_PORT` | no | none | The port of `/actuator/prometheus` and `/actuator/health`; must differ from `MB2E_HTTP_PORT`. The compose file sets `8081` and publishes no host port. |
 | `MB2E_GIT_NETWORK_TIMEOUT_SECONDS` | no | `120` | The budget of one git network command, 10 to 900. |
 | `MB2E_SYNC_ON_START` | no | `true` | Run one deployment at start-up, so a missed push is caught up. |
 | `MB2E_POLL_INTERVAL_SECONDS` | no | `0` | `0` is off; otherwise 60 or more. |

@@ -18,7 +18,7 @@ tags: [deploy, observability]
 | Date | 2026-12-06 |
 | Deciders | Project owner |
 | Supersedes | none |
-| Superseded by | none |
+| Superseded by | in part by [0018](0018-jvm-metrics-on-a-management-port.md) (JVM metrics) |
 
 ## Context
 

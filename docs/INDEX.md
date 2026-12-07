@@ -41,6 +41,7 @@ Open a document only when its title matches the question.
 | [`decisions/0015-deployment-history-in-postgresql.md`](decisions/0015-deployment-history-in-postgresql.md) | Keep the deployment history in PostgreSQL, one instance per host and one schema per service | decision | current | 2026-12-02 |
 | [`decisions/0016-shared-services-in-the-mb2e-compose.md`](decisions/0016-shared-services-in-the-mb2e-compose.md) | Run PostgreSQL and the Artemis broker in the mb2e compose file; mbve joins its network | decision | current | 2026-12-06 |
 | [`decisions/0017-self-hosted-observability-behind-an-ssh-tunnel.md`](decisions/0017-self-hosted-observability-behind-an-ssh-tunnel.md) | Self-host Grafana, Loki and Prometheus beside the services, reached through an SSH tunnel | decision | current | 2026-12-06 |
+| [`decisions/0018-jvm-metrics-on-a-management-port.md`](decisions/0018-jvm-metrics-on-a-management-port.md) | Publish the JVM, HTTP and deployment metrics of mb2e on a management port | decision | current | 2026-12-06 |
 | [`design/dashboard/CLAUDE_DESIGN_BRIEF.md`](design/dashboard/CLAUDE_DESIGN_BRIEF.md) | Dashboard design brief | knowledge | current | 2026-11-26 |
 | [`design/dashboard/DESIGN_HANDOFF.md`](design/dashboard/DESIGN_HANDOFF.md) | Dashboard design handoff | knowledge | current | 2026-11-26 |
 | [`knowledge/observability.md`](knowledge/observability.md) | Observability — how logs, metrics and the history reach Grafana | knowledge | current | 2026-12-06 |

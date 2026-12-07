@@ -88,6 +88,10 @@ services:
         condition: service_started
       prometheus:
         condition: service_healthy
+    # The network "mb2e" lets Alloy read the metrics port of mb2e, which no host port publishes.
+    networks:
+      - default
+      - mb2e
     restart: unless-stopped
 
   grafana:

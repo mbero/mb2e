@@ -223,6 +223,20 @@ class ServerEnvironmentTest {
     }
 
     @Test
+    void theManagementPortIsOffUnlessSetAndMustDifferFromTheHttpPort() {
+        assertThat(properties(complete())).containsEntry("management.server.port", -1L);
+        Map<String, String> set = complete();
+        set.put("MB2E_MANAGEMENT_PORT", "8081");
+        assertThat(properties(set)).containsEntry("management.server.port", 8081L);
+        Map<String, String> same = complete();
+        same.put("MB2E_MANAGEMENT_PORT", "8080");
+        assertThatThrownBy(() -> properties(same)).hasMessageContaining("MB2E_MANAGEMENT_PORT");
+        Map<String, String> bad = complete();
+        bad.put("MB2E_MANAGEMENT_PORT", "0");
+        assertThatThrownBy(() -> properties(bad)).hasMessageContaining("MB2E_MANAGEMENT_PORT");
+    }
+
+    @Test
     void thePathsMustBeAbsoluteAndTheTemplateMustStayOutsideTheWorkspace() {
         Map<String, String> env = complete();
         env.put("MB2E_WORKSPACE", "relative/dir");

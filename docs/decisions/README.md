@@ -65,6 +65,7 @@ question a new person asks six months later: *why is it built this way?*
 | [0015](0015-deployment-history-in-postgresql.md) | Keep the deployment history in PostgreSQL, one instance per host and one schema per service | accepted | 2026-12-02 |
 | [0016](0016-shared-services-in-the-mb2e-compose.md) | Run PostgreSQL and the Artemis broker in the mb2e compose file; mbve joins its network | accepted | 2026-12-06 |
 | [0017](0017-self-hosted-observability-behind-an-ssh-tunnel.md) | Self-host Grafana, Loki and Prometheus beside the services, reached through an SSH tunnel | accepted | 2026-12-06 |
+| [0018](0018-jvm-metrics-on-a-management-port.md) | Publish the JVM, HTTP and deployment metrics of mb2e on a management port | accepted | 2026-12-06 |
 
 > Add a row for every new ADR. `bootstrap/check.sh` reports a file missing from
 > this table.

@@ -207,6 +207,34 @@ class DeployQueueTest {
         queue.destroy();
     }
 
+    @Test
+    void eachFinishedRunGivesItsOutcomeAndTimesToTheMetrics() throws Exception {
+        blockFirst = false;
+        List<String> seen = Collections.synchronizedList(new ArrayList<>());
+        DeployQueue queue = new DeployQueue(fake, history, new StepLog(""), Duration.ofSeconds(10), report -> {
+        }, (outcome, waited, ran) -> seen.add(outcome + " " + !waited.isNegative() + " " + !ran.isNegative()));
+        queue.submit("one");
+        awaitRecorded(1);
+        queue.destroy();
+        assertThat(seen).containsExactly("up_to_date true true");
+    }
+
+    @Test
+    void brokenMetricsNeverFailARunNorStopTheWorker() throws Exception {
+        blockFirst = false;
+        DeployQueue queue = new DeployQueue(fake, history, new StepLog(""), Duration.ofSeconds(10), report -> {
+        }, (outcome, waited, ran) -> {
+            throw new IllegalStateException("registry closed");
+        });
+        queue.submit("one");
+        awaitRecorded(1);
+        awaitIdle(queue);
+        assertThat(queue.submit("two")).isEqualTo(DeployQueue.Result.QUEUED);
+        awaitRecorded(2);
+        queue.destroy();
+        assertThat(recorded).extracting(Deployment::trigger).containsExactly("one", "two");
+    }
+
     private void awaitRecorded(int count) throws InterruptedException {
         for (int i = 0; i < 100 && recorded.size() < count; i++) {
             Thread.sleep(50);
