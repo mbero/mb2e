@@ -125,6 +125,9 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` every 
 | warning | CPU busy | more than 90 % of the vCPU for 15 minutes |
 | warning | Container restarts | 3 or more starts of one container in an hour |
 | warning | Disk filling up | more than 80 % of `/` for 15 minutes |
+| warning | mb2e heap full after GC | the old generation of mb2e more than 85 % used after a full collection for 15 minutes |
+| warning | mb2e spends its time in GC | GC overhead of mb2e above 10 % for 15 minutes |
+| warning | mb2e answers with server errors | more than 5 % of the HTTP answers are 5xx for 10 minutes |
 
 Set-up on the host, once:
 

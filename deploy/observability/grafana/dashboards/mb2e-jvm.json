@@ -280,7 +280,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_requests_seconds_count{job=\"mb2e\", status=~\"5..\"}[$__rate_interval])) / sum(rate(http_server_requests_seconds_count{job=\"mb2e\"}[$__rate_interval]))"
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"mb2e\", status=~\"5..\"}[$__rate_interval])) or vector(0)) / sum(rate(http_server_requests_seconds_count{job=\"mb2e\"}[$__rate_interval]))"
         }
       ],
       "fieldConfig": {
