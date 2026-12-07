@@ -19,6 +19,8 @@
   <properties>
     <java.version>25</java.version>
     <spring-shell.version>3.4.3</spring-shell.version>
+    <!-- Flyway of the Spring Boot parent (11.7.2) supports PostgreSQL up to 17; the server runs 18, supported from 11.13.3. -->
+    <flyway.version>11.20.3</flyway.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 

@@ -226,6 +226,19 @@ class ServerModeEndToEndTest {
     }
 
     @Test
+    @Order(0)
+    void aBrowserGetsAShortHtmlPageForAMissingPathThatNamesOnlyTheStatus() throws Exception {
+        HttpResponse<String> page = HTTP.send(HttpRequest.newBuilder(
+                URI.create("http://127.0.0.1:" + port + "/no-such-page?q=%3Cscript%3E"))
+                .header("Accept", "text/html").build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(page.statusCode()).isEqualTo(404);
+        assertThat(page.headers().firstValue("Content-Type")).hasValueSatisfying(type -> assertThat(type)
+                .startsWith("text/html"));
+        assertThat(page.body()).contains("<h1>404 Not Found</h1>")
+                .doesNotContain("Tomcat", "Exception", "no-such-page", "<script>");
+    }
+
+    @Test
     @Order(1)
     void aSignedPushBuildsTheSiteAndCommitsItToTheTargetWithoutTouchingOtherFiles() throws Exception {
         String source = git(sourceWork, "rev-parse", "HEAD");

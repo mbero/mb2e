@@ -7,6 +7,7 @@ import io.github.mbero.mb2e.adapter.in.web.DeployQueue;
 import io.github.mbero.mb2e.adapter.in.web.GithubWebhookController;
 import io.github.mbero.mb2e.adapter.in.web.HealthController;
 import io.github.mbero.mb2e.adapter.in.web.MicrometerDeployMetrics;
+import io.github.mbero.mb2e.adapter.in.web.PlainErrorPages;
 import io.github.mbero.mb2e.adapter.in.web.PollScheduler;
 import io.github.mbero.mb2e.adapter.in.web.VideoQueue;
 import io.github.mbero.mb2e.adapter.in.web.WebRoutes;
@@ -104,6 +105,11 @@ public class ServerConfig {
     }
 
     /** Hands each finished deployment to the video queue when one exists; the deploy run never waits for it. */
+    @Bean
+    PlainErrorPages plainErrorPages() {
+        return new PlainErrorPages();
+    }
+
     @Bean
     DeployQueue deployQueue(DeployUseCase deploy, DeploymentHistory history, StepLog log,
             ObjectProvider<VideoQueue> videos, ObjectProvider<MeterRegistry> registries) {

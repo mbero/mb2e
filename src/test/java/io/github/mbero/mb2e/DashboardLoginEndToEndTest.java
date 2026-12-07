@@ -285,6 +285,15 @@ class DashboardLoginEndToEndTest {
     }
 
     @Test
+    void withTheLoginOnABrowserStillGetsTheShortHtmlPageForAMissingPath() throws Exception {
+        HttpResponse<String> page = HTTP.send(HttpRequest.newBuilder(
+                URI.create("http://127.0.0.1:" + port + "/no-such-page")).header("Accept", "text/html").build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(page.statusCode()).isEqualTo(404);
+        assertThat(page.body()).contains("<h1>404 Not Found</h1>").doesNotContain("Tomcat", "Exception");
+    }
+
+    @Test
     void theLogNamesLoginEventsAndNeverATokenOrACode() throws Exception {
         githubLogin = "me";
         new Browser().signIn();
