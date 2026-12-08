@@ -59,6 +59,8 @@ jobs:
           platforms: linux/amd64
           push: true
           provenance: false
+          build-args: |
+            MB2E_VERSION=${{ github.sha }}
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:main
@@ -104,8 +106,22 @@ jobs:
           git archive "$SHA" docker-compose.yml deploy | ssh -i "$RUNNER_TEMP/deploy_key" -o IdentitiesOnly=yes \
               -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" \
               -o ConnectTimeout=30 -p "$DEPLOY_PORT" "deploy@$DEPLOY_HOST" "mb2e $SHA"
-      - name: Check the public health endpoint
-        run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors https://mb2e.byst.re/healthz
+      - name: Check that the public health endpoint serves the new version
+        # An image built before the version existed reports "dev"; a manual rollback to it passes with a notice.
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            version=$(curl -fsS https://mb2e.byst.re/healthz | jq -r .version || true)
+            echo "attempt $attempt: running version ${version:-none}, expected $SHA"
+            [ "$version" = "$SHA" ] && exit 0
+            if [ "$EVENT" = workflow_dispatch ] && [ "$version" = dev ]; then
+              echo "::notice::The image of $SHA predates the version field; the endpoint answers."
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/deploy_key" "$RUNNER_TEMP/known_hosts"

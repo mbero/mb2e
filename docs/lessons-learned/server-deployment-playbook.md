@@ -133,7 +133,7 @@ A change in `deploy/cd/` needs `sh deploy/cd/install.sh "<public key line>"` on 
 ### Failure mode 8 — the deploy job fails
 
 **Symptoms:** the job `deploy` is red; GitHub sends an e-mail.
-**Check:** the job log names the stage. `cannot be pulled`: the package is not public or the image job failed. `backup failed`: PostgreSQL is down (failure mode 1). `rolling_back` then `failed`: the new version did not become healthy and the previous one runs again; read `docker compose logs mb2e` for the start error. `another deploy is running`: two deploys at once; run the job again. A connection error: the host, its SSH port or the panel firewall.
+**Check:** the job log names the stage. `cannot be pulled`: the package is not public or the image job failed. `backup failed`: PostgreSQL is down (failure mode 1). `rolling_back` then `failed`: the new version did not become healthy and the previous one runs again; read `docker compose logs mb2e` for the start error. `another deploy is running`: two deploys at once; run the job again. A connection error: the host, its SSH port or the panel firewall. `running version ..., expected ...` after `deployed`: the proxy serves another container; check `docker ps` and the Caddy upstream.
 **Action:** fix the cause in a new pull request; the merge deploys again.
 
 ### Change a compose or deploy file

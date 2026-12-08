@@ -68,7 +68,7 @@ class GithubWebhookControllerTest {
         GithubWebhookController webhook = new GithubWebhookController(trigger,
                 new WebhookSettings(SECRET, maxBodyBytes, "me/notes", "main"),
                 new StepLog(log == null ? "" : log.toString()));
-        HealthController health = new HealthController(java.util.Optional::empty);
+        HealthController health = new HealthController(java.util.Optional::empty, null);
         return MockMvcBuilders.routerFunctions(WebRoutes.of(webhook, health)).build();
     }
 

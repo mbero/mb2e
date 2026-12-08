@@ -42,7 +42,7 @@ tags: [server-mode, webhook, deploy]
 3. `DeployQueue` runs `DeployService` on one worker thread. One more run may wait.
 4. `DeployService` syncs the notes clone and the target clone, and runs the same pipeline as the CLI.
 5. If the site changed, it commits with the body `Source commit: <id>` and pushes. A rejected push is retried from a fresh sync, three times at most.
-6. The outcome is `deployed`, `up_to_date`, `refused` or `failed`. `GET /healthz` shows the last one.
+6. The outcome is `deployed`, `up_to_date`, `refused` or `failed`. `GET /healthz` shows the last one, and `version`: the commit of the running image, or `dev` outside an image. The deploy job waits until the public endpoint reports the deployed commit.
 7. `DeployQueue` stores each finished run in the table `deployments` of the PostgreSQL schema `mb2e` (newest 500). A history error is logged as `step=history` and never fails the run.
 
 Other facts:
