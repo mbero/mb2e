@@ -472,6 +472,8 @@ The app asks for no scope: mb2e reads only your public login and then drops the 
 
 The sign-in needs HTTPS: the session cookie is `Secure`. In production, put [`deploy/Caddyfile`](deploy/Caddyfile) in front of the service; Caddy gets the certificate and forwards to `127.0.0.1:8080`. Browsers accept a `Secure` cookie on `http://localhost`, so a local run works without TLS. On a Mikrus VPS, use [`deploy/Caddyfile.mikrus`](deploy/Caddyfile.mikrus) and [`deploy/docker-compose.mikrus.yml`](deploy/docker-compose.mikrus.yml): the Mikrus proxy ends HTTPS, and Caddy only sets the forwarded headers.
 
+A merge to `main` deploys to the server by itself: [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) tests, publishes `ghcr.io/mbero/mb2e:<commit>` and runs [`deploy/cd/mb2e-deploy.sh`](deploy/cd/mb2e-deploy.sh) over SSH, which rolls back when the new version is not healthy. See [ADR 0019](docs/decisions/0019-deploy-on-merge-over-ssh-with-rollback.md) and the playbook.
+
 To see the logs, the memory and the deployment history in Grafana, start the separate compose in [`deploy/observability/`](deploy/observability/) on the same host. Grafana listens on the loopback only; open it through an SSH tunnel. See [`docs/knowledge/observability.md`](docs/knowledge/observability.md).
 
 Local run without Docker:

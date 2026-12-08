@@ -10,6 +10,8 @@ sources:
   - deploy/backup/backup-database.sh
   - deploy/backup/restore-test.sh
   - deploy/observability/docker-compose.yml
+  - .github/workflows/deploy.yml
+  - deploy/cd/mb2e-deploy.sh
 tags: [server-mode, docker, operations]
 ---
 
@@ -111,16 +113,32 @@ The host runs two Compose projects: the services (`<deploy-dir>`, files from `do
 
 ### Update the service
 
-1. Build the image on the workstation from a merged `main` commit; the host has one vCPU:
-   `git archive --format=tar <commit> | docker buildx build --platform linux/amd64 -t mb2e:<commit> --load -`
-2. Load it: `docker save mb2e:<commit> | gzip -1 | ssh -p <ssh-port> root@<host> 'gunzip | docker load && docker tag mb2e:<commit> mb2e:prod'`.
-3. On the host: `docker compose -f docker-compose.yml -f deploy/docker-compose.mikrus.yml up -d mb2e`.
-4. Check: `curl -fsS http://127.0.0.1:8080/healthz` and one `step=start` line in `docker compose logs mb2e`.
-5. Rollback: `docker tag mb2e:<previous-commit> mb2e:prod` and step 3 again.
+A merge to `main` deploys by itself (`.github/workflows/deploy.yml`, [ADR 0019](../decisions/0019-deploy-on-merge-over-ssh-with-rollback.md)): tests, the image `ghcr.io/mbero/mb2e:<commit>`, then `mb2e-deploy` on the host. The job log and `journalctl -t mb2e-deploy` show one `step=cd` line per stage: `started`, then `deployed`, or `rolling_back` and `failed`.
+
+- **Roll back by hand:** *Actions → deploy → Run workflow* with the SHA of an earlier commit; its image must still be in GHCR. The host keeps the 3 newest images.
+- **Without GitHub:** on the workstation, `git archive --format=tar <commit> | docker buildx build --platform linux/amd64 -t mb2e:<commit> --load -`, then `docker save mb2e:<commit> | gzip -1 | ssh -p <ssh-port> root@<host> 'gunzip | docker load && docker tag mb2e:<commit> mb2e:prod'`, then step 3 below.
+- **Start by hand:** `docker compose -f docker-compose.yml -f deploy/docker-compose.mikrus.yml up -d mb2e` in `<deploy-dir>`; check `curl -fsS http://127.0.0.1:8080/healthz`.
+
+#### The deploy entry point
+
+| Part | Where | What |
+|---|---|---|
+| `mb2e-deploy-gate` | `/usr/local/bin` | Forced command of the deploy key: accepts only `mb2e <commit SHA>` |
+| `mb2e-deploy` | `/usr/local/sbin`, mode `700` | The deploy and the rollback; the only sudo command of the user `deploy` |
+| User `deploy` | no password, not in group `docker` | `authorized_keys` with `restrict,command=...` |
+| Secrets `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_KNOWN_HOSTS` | GitHub environment `production` | Only jobs on `main` read them |
+
+A change in `deploy/cd/` needs `sh deploy/cd/install.sh "<public key line>"` on the host after the merge. **Rotate the deploy key:** create a new key pair on the host, run `install.sh` with the new public key, store the private key with `gh secret set DEPLOY_SSH_KEY --env production` straight from the host, then delete it there.
+
+### Failure mode 8 — the deploy job fails
+
+**Symptoms:** the job `deploy` is red; GitHub sends an e-mail.
+**Check:** the job log names the stage. `cannot be pulled`: the package is not public or the image job failed. `backup failed`: PostgreSQL is down (failure mode 1). `rolling_back` then `failed`: the new version did not become healthy and the previous one runs again; read `docker compose logs mb2e` for the start error. `another deploy is running`: two deploys at once; run the job again. A connection error: the host, its SSH port or the panel firewall.
+**Action:** fix the cause in a new pull request; the merge deploys again.
 
 ### Change a compose or deploy file
 
-Copy only committed files, so the host never runs a file that is not in `main`:
+The deploy installs `docker-compose.yml` and `deploy/` of the deployed commit. For a change outside a deploy, copy only committed files, so the host never runs a file that is not in `main`:
 `git archive --format=tar HEAD docker-compose.yml deploy | ssh -p <ssh-port> root@<host> 'cd <deploy-dir> && tar -xf -'`, then `up -d`. `up -d` recreates only the containers whose configuration changed; a new limit on PostgreSQL or the broker restarts it for a few seconds. For the observability folder, copy from macOS with `COPYFILE_DISABLE=1 tar --no-xattrs`: Grafana refuses the `._*` files that macOS `tar` adds.
 
 ### Backup and restore
