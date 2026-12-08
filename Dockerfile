@@ -30,6 +30,9 @@ COPY --from=ui /ui/dist/mb2e-dashboard/browser /opt/mb2e/dashboard
 RUN chmod -R a+rX /opt/mb2e/dashboard
 USER mb2e
 VOLUME /var/lib/mb2e
+# The commit of this image; GET /healthz shows it. Set last, so a new commit reuses every layer above.
+ARG MB2E_VERSION=dev
+ENV MB2E_VERSION=${MB2E_VERSION}
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=30s --retries=3 \
     CMD curl -fsS http://127.0.0.1:${MB2E_HTTP_PORT:-8080}/healthz || exit 1

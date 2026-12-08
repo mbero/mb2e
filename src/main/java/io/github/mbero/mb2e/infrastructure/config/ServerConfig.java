@@ -136,7 +136,7 @@ public class ServerConfig {
 
     @Bean
     HealthController healthController(DeployQueue queue) {
-        return new HealthController(queue);
+        return new HealthController(queue, System.getenv("MB2E_VERSION"));
     }
 
     @Bean
