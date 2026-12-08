@@ -27,9 +27,9 @@ tags: [qa, rules]
 - Verification: manual — `grep -rn 'claude.ai/' docs src README.md` returns nothing.
 
 ## [P-SEC-02] API answers hide local paths
-- Rule: text that comes from a git or file error and goes into an HTTP answer replaces the workspace and template paths with `<local path>`.
+- Rule: text that comes from a git or file error and goes into an HTTP answer replaces the workspace and template paths, and the temporary folder of the JVM, with `<local path>`: as configured, as an absolute path and as the real path behind a symbolic link, longest first.
 - Why: a path reveals the server layout; the operator finds the full text in the log.
-- Verification: test — `DashboardApiControllerTest.deploymentsComeNewestFirstWithUtcTimesAndNullsForMissingCommits`.
+- Verification: test — `DashboardApiControllerTest.deploymentsComeNewestFirstWithUtcTimesAndNullsForMissingCommits`, `LocalPathsTest`.
 
 ## [P-UI-01] Angular templates and styles in separate files
 - Rule: each Angular component in `ui/` keeps its HTML in `<name>.html` and its CSS in `<name>.css`, beside `<name>.ts`, linked with `templateUrl` and `styleUrl`. One component per file. No inline `template:` or `styles:`.

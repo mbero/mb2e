@@ -3,6 +3,7 @@ package io.github.mbero.mb2e.infrastructure.config;
 import io.github.mbero.mb2e.adapter.in.log.StepLog;
 import io.github.mbero.mb2e.adapter.in.web.CsrfCookieFilter;
 import io.github.mbero.mb2e.adapter.in.web.DashboardPaths;
+import io.github.mbero.mb2e.adapter.in.web.LocalPaths;
 import io.github.mbero.mb2e.adapter.in.web.DashboardApiController;
 import io.github.mbero.mb2e.adapter.in.web.DashboardFiles;
 import io.github.mbero.mb2e.adapter.in.web.DashboardSettings;
@@ -56,7 +57,8 @@ public class DashboardSecurityConfig {
             ServerProperties properties, Mb2eProperties mb2e, StepLog log) {
         DashboardSettings settings = new DashboardSettings(properties.source().repository(),
                 properties.target().repository(), ServerConfig.ATTEMPTS,
-                Stream.of(properties.workspace(), mb2e.template().path()).filter(Objects::nonNull).toList());
+                LocalPaths.spellings(Stream.of(properties.workspace(), mb2e.template().path()).filter(Objects::nonNull)
+                        .toList()));
         return new DashboardApiController(queue::state, history, settings, Clock.systemUTC(), log);
     }
 
