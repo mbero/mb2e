@@ -10,7 +10,8 @@ import java.util.Locale;
 public record DashboardSettings(String sourceRepo, String targetRepo, int maxAttempts, List<String> hiddenPaths) {
 
     public DashboardSettings {
-        hiddenPaths = List.copyOf(hiddenPaths);
+        // The longest path goes first, so a folder inside another one is replaced whole.
+        hiddenPaths = hiddenPaths.stream().sorted(java.util.Comparator.comparingInt(String::length).reversed()).toList();
     }
 
     /**
