@@ -262,6 +262,19 @@ class DashboardLoginEndToEndTest {
     }
 
     @Test
+    void onlyTheDashboardHandsOutTheCsrfCookieAndAnUnknownPostIsNotFound() throws Exception {
+        Browser probe = new Browser();
+        assertThat(probe.get("/healthz").statusCode()).isEqualTo(200);
+        assertThat(probe.post("/webhook/github", Map.of("X-GitHub-Event", "push")).statusCode()).isEqualTo(401);
+        assertThat(probe.cookies).doesNotContainKey("XSRF-TOKEN");
+        HttpResponse<String> unknown = probe.post("/no-such-path", Map.of());
+        assertThat(unknown.statusCode()).isEqualTo(404);
+        assertThat(unknown.body()).doesNotContain("CSRF");
+        assertThat(probe.cookies).doesNotContainKey("XSRF-TOKEN");
+        assertThat(probe.post("/api/logout", Map.of()).statusCode()).isEqualTo(403);
+    }
+
+    @Test
     void theWebhookAndTheHealthProbeStayOutsideTheLogin() throws Exception {
         Browser browser = new Browser();
         assertThat(browser.get("/healthz").statusCode()).isEqualTo(200);

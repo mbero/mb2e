@@ -9,8 +9,9 @@ import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Loads the deferred CSRF token on every request, so the {@code XSRF-TOKEN} cookie exists before the
- * single-page app sends its first request that changes state.
+ * Loads the deferred CSRF token for the dashboard and its API, so the {@code XSRF-TOKEN} cookie exists before
+ * the single-page app sends its first request that changes state. Other paths, such as the webhook and the
+ * health probe, get no cookie.
  */
 public class CsrfCookieFilter extends OncePerRequestFilter {
 
@@ -22,5 +23,10 @@ public class CsrfCookieFilter extends OncePerRequestFilter {
             token.getToken();
         }
         chain.doFilter(request, response);
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return !DashboardPaths.needsCsrfCookie(request.getRequestURI());
     }
 }

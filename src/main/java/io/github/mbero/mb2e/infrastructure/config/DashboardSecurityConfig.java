@@ -2,6 +2,7 @@ package io.github.mbero.mb2e.infrastructure.config;
 
 import io.github.mbero.mb2e.adapter.in.log.StepLog;
 import io.github.mbero.mb2e.adapter.in.web.CsrfCookieFilter;
+import io.github.mbero.mb2e.adapter.in.web.DashboardPaths;
 import io.github.mbero.mb2e.adapter.in.web.DashboardApiController;
 import io.github.mbero.mb2e.adapter.in.web.DashboardFiles;
 import io.github.mbero.mb2e.adapter.in.web.DashboardSettings;
@@ -115,7 +116,9 @@ public class DashboardSecurityConfig {
                         .csrfTokenRepository(csrfTokens)
                         // The single-page app sends the plain cookie value back in the X-XSRF-TOKEN header.
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
-                        .ignoringRequestMatchers("/webhook/github"))
+                        // Only the dashboard API changes state behind the login; any other path, the webhook
+                        // included, is not checked, so an unknown path answers 404 instead of 403.
+                        .requireCsrfProtectionMatcher(DashboardPaths::needsCsrfToken))
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
                 .addFilterBefore(new SessionLifetimeFilter(SESSION_MAX_AGE, Clock.systemUTC()),
                         SecurityContextHolderFilter.class)
