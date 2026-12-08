@@ -11,4 +11,4 @@ quote: <blockquote><p>A quote lazy continuation</p><blockquote><p>nested quote</
 list: <ul><li>one</li><li>two<ul><li>nested</li></ul></li><li>first</li><li>second</li></ul>
 p: <p>Text before a heading</p>
 h2: <h2>Second heading</h2>
-p: <p>Trailing paragraph with <a href="https://example.com/a?b=1&amp;amp;c=2" target="_blank" rel="noopener noreferrer">https://example.com/a?b=1&amp;c=2</a> and <span class="missing-link" title="Notatka nie jest publikowana">Missing note</span>.</p>
+p: <p>Trailing paragraph with <a href="https://example.com/a?b=1&amp;amp;c=2" target="_blank" rel="noopener noreferrer">https://example.com/a?b=1&amp;c=2</a> and <span class="missing-link" title="This note is not published">Missing note</span>.</p>

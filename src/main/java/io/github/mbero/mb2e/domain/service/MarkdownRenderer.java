@@ -111,7 +111,7 @@ final class MarkdownRenderer {
             if (note.isPresent()) {
                 return anchor(note.get(), alias);
             }
-            return "<span class=\"missing-link\" title=\"Notatka nie jest publikowana\">"
+            return "<span class=\"missing-link\" title=\"This note is not published\">"
                     + escapeHtml(alt(alias, target)) + "</span>";
         });
 
