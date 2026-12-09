@@ -2,7 +2,7 @@
 title: Knowledge base index
 type: context
 status: current
-updated: 2026-12-08
+updated: 2026-12-09
 sources: []
 tags: [meta, index]
 ---
@@ -45,10 +45,10 @@ Open a document only when its title matches the question.
 | [`decisions/0019-deploy-on-merge-over-ssh-with-rollback.md`](decisions/0019-deploy-on-merge-over-ssh-with-rollback.md) | Deploy each merge to main over SSH, with an automatic rollback | decision | current | 2026-12-08 |
 | [`design/dashboard/CLAUDE_DESIGN_BRIEF.md`](design/dashboard/CLAUDE_DESIGN_BRIEF.md) | Dashboard design brief | knowledge | current | 2026-11-26 |
 | [`design/dashboard/DESIGN_HANDOFF.md`](design/dashboard/DESIGN_HANDOFF.md) | Dashboard design handoff | knowledge | current | 2026-11-26 |
-| [`knowledge/observability.md`](knowledge/observability.md) | Observability — how logs, metrics and the history reach Grafana | knowledge | current | 2026-12-06 |
+| [`knowledge/observability.md`](knowledge/observability.md) | Observability — how logs, metrics and the history reach Grafana | knowledge | current | 2026-12-09 |
 | [`knowledge/server-mode.md`](knowledge/server-mode.md) | Server mode — how a push becomes a deployed site | knowledge | current | 2026-12-06 |
 | [`knowledge/video-mode.md`](knowledge/video-mode.md) | Video mode — which notes qualify for a narrated video | knowledge | current | 2026-12-02 |
-| [`lessons-learned/server-deployment-playbook.md`](lessons-learned/server-deployment-playbook.md) | Server mode deployment — landscape and diagnostic playbooks | lesson | draft | 2026-12-06 |
+| [`lessons-learned/server-deployment-playbook.md`](lessons-learned/server-deployment-playbook.md) | Server mode deployment — landscape and diagnostic playbooks | lesson | draft | 2026-12-09 |
 | [`qa/project-rules.md`](qa/project-rules.md) | Project exceptions to the global coding rules | lesson | current | 2026-11-26 |
 | [`qa/review-ignore.md`](qa/review-ignore.md) | Known false alarms of code review in this project | lesson | current | 2026-11-25 |
 | [`qa/review-learnings.md`](qa/review-learnings.md) | Register of code-review findings that may recur | lesson | current | 2026-11-25 |

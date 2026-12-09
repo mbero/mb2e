@@ -2,7 +2,7 @@
 title: Server mode deployment — landscape and diagnostic playbooks
 type: lesson
 status: draft
-updated: 2026-12-06
+updated: 2026-12-09
 sources:
   - docker-compose.yml
   - .env.example
@@ -12,6 +12,7 @@ sources:
   - deploy/observability/docker-compose.yml
   - .github/workflows/deploy.yml
   - deploy/cd/mb2e-deploy.sh
+  - .github/workflows/uptime.yml
 tags: [server-mode, docker, operations]
 ---
 
@@ -135,6 +136,12 @@ A change in `deploy/cd/` needs `sh deploy/cd/install.sh "<public key line>"` on 
 **Symptoms:** the job `deploy` is red; GitHub sends an e-mail.
 **Check:** the job log names the stage. `cannot be pulled`: the package is not public or the image job failed. `backup failed`: PostgreSQL is down (failure mode 1). `rolling_back` then `failed`: the new version did not become healthy and the previous one runs again; read `docker compose logs mb2e` for the start error. `another deploy is running`: two deploys at once; run the job again. A connection error: the host, its SSH port or the panel firewall. `running version ..., expected ...` after `deployed`: the proxy serves another container; check `docker ps` and the Caddy upstream.
 **Action:** fix the cause in a new pull request; the merge deploys again.
+
+### Failure mode 9 — the uptime job fails
+
+**Symptoms:** the job `uptime` is red; GitHub sends an e-mail. Grafana may send nothing, because it runs on the same host.
+**Check:** the job log names the answer. `Could not resolve host` or a connection time-out: the host, its network or the DNS; open the hosting panel. A TLS error or a `5xx` page of the provider: the Mikrus proxy, which ends HTTPS, does not reach the VPS; check `systemctl status caddy` on the host. `502` from Caddy: Caddy runs and mb2e does not (failure mode 1). A valid answer without `up`: read `curl -fsS http://127.0.0.1:8080/healthz` on the host.
+**Action:** fix the cause; the next scheduled run, or *Run workflow*, turns the job green. A single red run between green ones is usually a short network fault on the GitHub side.
 
 ### Change a compose or deploy file
 
