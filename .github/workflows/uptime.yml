@@ -1,0 +1,41 @@
+name: uptime
+
+# Checks the public health endpoint from outside the server, so a dead host, proxy or certificate still gets noticed:
+# the alerts of Grafana run on the same host and stop with it. A failed run makes GitHub send an e-mail to the person
+# who last changed this schedule. GitHub may start a scheduled run late and pauses schedules after 60 quiet days.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Health endpoint to check (default: the production site)"
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  healthz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that the public health endpoint answers "up"
+        env:
+          URL: ${{ inputs.url || 'https://mb2e.byst.re/healthz' }}
+        run: |
+          for attempt in 1 2 3; do
+            body=$(curl -fsS --max-time 15 "$URL" || true)
+            status=$(printf '%s' "$body" | jq -r '.status // empty' 2>/dev/null || true)
+            if [ "$status" = up ]; then
+              echo "attempt $attempt: $URL is up, version $(printf '%s' "$body" | jq -r '.version // "unknown"')"
+              exit 0
+            fi
+            echo "attempt $attempt: $URL did not answer status up (got: ${status:-no valid answer})"
+            [ "$attempt" -lt 3 ] && sleep 30
+          done
+          echo "::error::$URL is down: 3 attempts in about 2 minutes failed"
+          exit 1

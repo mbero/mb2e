@@ -2,7 +2,7 @@
 title: Observability — how logs, metrics and the history reach Grafana
 type: knowledge
 status: current
-updated: 2026-12-06
+updated: 2026-12-09
 sources:
   - deploy/observability/docker-compose.yml
   - deploy/observability/config.alloy
@@ -14,6 +14,7 @@ sources:
   - deploy/observability/grafana/provisioning/alerting/contact-points.yaml
   - deploy/observability/grafana/dashboards/mb2e-jvm.json
   - src/main/java/io/github/mbero/mb2e/adapter/in/web/MicrometerDeployMetrics.java
+  - .github/workflows/uptime.yml
 tags: [deploy, observability]
 ---
 
@@ -137,6 +138,14 @@ Set-up on the host, once:
 4. `docker compose up -d grafana`, then send a test from *Alerting → Contact points → owner e-mail → Test*.
 
 Without `alerting.env` the rules still run and show in Grafana, and no e-mail goes out. The probe cannot report a down host: an external uptime check covers that case.
+
+### External uptime check
+
+The probe cannot report a down host, so `.github/workflows/uptime.yml` checks `https://mb2e.byst.re/healthz` from GitHub every 15 minutes. A run fails when 3 attempts in about 2 minutes give no `"status":"up"`. GitHub then sends an e-mail to the person who last changed the schedule; check that *Settings → Notifications → Actions* sends e-mail for failed workflows.
+
+- GitHub may start a scheduled run 5–15 minutes late, so the check finds an outage within about 30 minutes. Grafana stays the first alert while the host runs.
+- GitHub pauses the schedule after 60 days without activity in the repository; *Actions → uptime → Enable workflow* starts it again.
+- *Run workflow* with a `url` checks another address, for example a wrong one to test the failure e-mail.
 
 ### Memory rule
 
