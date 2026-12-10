@@ -287,7 +287,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(container_oom_events_total{name=~\".+\"}[24h]))"
+          "expr": "sum(increase(vps_oom_kills_total{cgroup=\"/\"}[24h]))"
         }
       ],
       "fieldConfig": {
@@ -1344,8 +1344,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(container_oom_events_total{name=~\".+\"}[24h])",
-          "legendFormat": "{{name}}"
+          "expr": "increase(vps_oom_kills_total{cgroup!~\"/|kubepods\"}[24h]) > 0",
+          "legendFormat": "{{cgroup}}"
         }
       ],
       "fieldConfig": {

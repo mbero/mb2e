@@ -1,0 +1,7 @@
+[Unit]
+Description=Write the OOM kill counters of the cgroups for Alloy
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mb2e-oom-kills
+Nice=10

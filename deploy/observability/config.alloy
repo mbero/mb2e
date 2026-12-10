@@ -151,10 +151,15 @@ prometheus.scrape "healthz" {
   job_name        = "healthz"
 }
 
+// The textfile folder holds vps_oom_kills_total, written on the host by oom-counter/oom-kills.sh.
 prometheus.exporter.unix "host" {
   procfs_path = "/host/proc"
   sysfs_path  = "/host/sys"
   rootfs_path = "/rootfs"
+
+  textfile {
+    directory = "/rootfs/var/lib/node-exporter-textfile"
+  }
 }
 
 prometheus.exporter.cadvisor "containers" {
