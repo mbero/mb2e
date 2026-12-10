@@ -45,6 +45,7 @@ Open a document only when its title matches the question.
 | [`decisions/0019-deploy-on-merge-over-ssh-with-rollback.md`](decisions/0019-deploy-on-merge-over-ssh-with-rollback.md) | Deploy each merge to main over SSH, with an automatic rollback | decision | current | 2026-12-08 |
 | [`decisions/0020-application-stack-on-single-node-k3s.md`](decisions/0020-application-stack-on-single-node-k3s.md) | Run mb2e, PostgreSQL and Artemis on a single-node k3s cluster; the monitoring stays in compose | decision | current | 2026-12-10 |
 | [`decisions/0021-kubernetes-manifests-with-kustomize.md`](decisions/0021-kubernetes-manifests-with-kustomize.md) | Keep the Kubernetes manifests as plain YAML with Kustomize overlays | decision | current | 2026-12-10 |
+| [`decisions/0022-deploy-to-k3s-through-the-same-ssh-gate.md`](decisions/0022-deploy-to-k3s-through-the-same-ssh-gate.md) | Deploy to k3s through the same forced SSH command, with an image overlay and rollout undo | decision | current | 2026-12-10 |
 | [`design/dashboard/CLAUDE_DESIGN_BRIEF.md`](design/dashboard/CLAUDE_DESIGN_BRIEF.md) | Dashboard design brief | knowledge | current | 2026-11-26 |
 | [`design/dashboard/DESIGN_HANDOFF.md`](design/dashboard/DESIGN_HANDOFF.md) | Dashboard design handoff | knowledge | current | 2026-11-26 |
 | [`knowledge/observability.md`](knowledge/observability.md) | Observability — how logs, metrics and the history reach Grafana | knowledge | current | 2026-12-10 |

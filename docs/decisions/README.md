@@ -69,6 +69,7 @@ question a new person asks six months later: *why is it built this way?*
 | [0019](0019-deploy-on-merge-over-ssh-with-rollback.md) | Deploy each merge to main over SSH, with an automatic rollback | accepted | 2026-12-08 |
 | [0020](0020-application-stack-on-single-node-k3s.md) | Run mb2e, PostgreSQL and Artemis on a single-node k3s cluster; the monitoring stays in compose | accepted | 2026-12-10 |
 | [0021](0021-kubernetes-manifests-with-kustomize.md) | Keep the Kubernetes manifests as plain YAML with Kustomize overlays | accepted | 2026-12-10 |
+| [0022](0022-deploy-to-k3s-through-the-same-ssh-gate.md) | Deploy to k3s through the same forced SSH command, with an image overlay and rollout undo | accepted | 2026-12-10 |
 
 > Add a row for every new ADR. `bootstrap/check.sh` reports a file missing from
 > this table.

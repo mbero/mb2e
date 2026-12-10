@@ -12,6 +12,7 @@ sources:
   - deploy/observability/docker-compose.yml
   - .github/workflows/deploy.yml
   - deploy/cd/mb2e-deploy.sh
+  - deploy/cd/mb2e-deploy-k8s.sh
   - .github/workflows/uptime.yml
 tags: [server-mode, docker, operations]
 ---
@@ -129,7 +130,7 @@ A merge to `main` deploys by itself (`.github/workflows/deploy.yml`, [ADR 0019](
 | User `deploy` | no password, not in group `docker` | `authorized_keys` with `restrict,command=...` |
 | Secrets `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_KNOWN_HOSTS` | GitHub environment `production` | Only jobs on `main` read them |
 
-A change in `deploy/cd/` needs `sh deploy/cd/install.sh "<public key line>"` on the host after the merge. **Rotate the deploy key:** create a new key pair on the host, run `install.sh` with the new public key, store the private key with `gh secret set DEPLOY_SSH_KEY --env production` straight from the host, then delete it there.
+A change in `deploy/cd/` needs `sh deploy/cd/install.sh "<public key line>"` on the host after the merge. `TARGET=k8s` installs the deploy to the k3s cluster instead ([ADR 0022](../decisions/0022-deploy-to-k3s-through-the-same-ssh-gate.md)); a rehearsal runs as root with `MB2E_DEPLOY_NAMESPACE=mb2e-staging MB2E_DEPLOY_OVERLAY=overlays/mb2e-staging`, and `MB2E_DEPLOY_IMAGE_REF` names another image to test the rollback. **Rotate the deploy key:** create a new key pair on the host, run `install.sh` with the new public key, store the private key with `gh secret set DEPLOY_SSH_KEY --env production` straight from the host, then delete it there.
 
 ### Failure mode 8 — the deploy job fails
 
@@ -158,7 +159,7 @@ The deploy installs `docker-compose.yml` and `deploy/` of the deployed commit. F
 | Workspace, Grafana, Loki, Prometheus volumes | not backed up: the clones come back from GitHub, the dashboards from the repository, the metrics are disposable | — | — |
 
 Results: `journalctl -t mb2e-backup`. Restore into production after a data loss:
-`docker exec -i mb2e-postgres-1 pg_restore -U postgres -d apps --clean --if-exists < /var/backups/mb2e/<file>.dump`, then restart mb2e.
+`docker exec -i mb2e-postgres-1 pg_restore -U postgres -d apps --clean --if-exists < /var/backups/mb2e/<file>.dump`, then restart mb2e. With the database in k3s: `KUBE_NAMESPACE=mb2e` for both backup scripts (also in the cron file), and `kubectl -n mb2e exec -i postgres-0 -- pg_restore -U postgres -d apps --clean --if-exists < <file>.dump`, then `kubectl -n mb2e rollout restart deployment/mb2e`.
 
 ### Host checks once a week
 
