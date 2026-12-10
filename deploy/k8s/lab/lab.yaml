@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lab
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: lab-memory
+  namespace: lab
+spec:
+  hard:
+    requests.memory: 192Mi
+    limits.memory: 192Mi
+    pods: "15"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: lab-defaults
+  namespace: lab
+spec:
+  limits:
+    - type: Container
+      default:
+        memory: 32Mi
+      defaultRequest:
+        memory: 16Mi
+        cpu: 10m
+      max:
+        memory: 128Mi

@@ -1,0 +1,91 @@
+# The ActiveMQ Artemis broker that hands the video candidates from mb2e to mbve.
+# The same image, arguments and memory limit as in docker-compose.yml; only the core protocol, no web console.
+# The secret "broker-password" holds the file broker_password.
+apiVersion: v1
+kind: Service
+metadata:
+  name: artemis
+  labels:
+    app: artemis
+spec:
+  selector:
+    app: artemis
+  ports:
+    - name: core
+      port: 61616
+      targetPort: core
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: artemis
+  labels:
+    app: artemis
+spec:
+  serviceName: artemis
+  replicas: 1
+  selector:
+    matchLabels:
+      app: artemis
+  template:
+    metadata:
+      labels:
+        app: artemis
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: artemis
+          image: apache/activemq-artemis:2.40.0-alpine
+          # The image takes the password only from a variable; read it from the secret file at start.
+          command: ["/bin/bash", "-c", "ARTEMIS_PASSWORD=\"$(cat /run/secrets/broker_password)\" exec /docker-run.sh run"]
+          env:
+            - name: ARTEMIS_USER
+              value: apps
+            - name: EXTRA_ARGS
+              value: >-
+                --no-web --java-memory 256M --java-options -Xms64M --nio --queues mb2e.video.snapshots
+                --no-amqp-acceptor --no-mqtt-acceptor --no-stomp-acceptor --no-hornetq-acceptor
+          ports:
+            - name: core
+              containerPort: 61616
+          resources:
+            requests:
+              memory: 256Mi
+              cpu: 50m
+            limits:
+              memory: 512Mi
+          startupProbe:
+            tcpSocket:
+              port: core
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            tcpSocket:
+              port: core
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: core
+            periodSeconds: 20
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/artemis-instance
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+      volumes:
+        - name: secrets
+          secret:
+            secretName: broker-password
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 1Gi

@@ -1,0 +1,16 @@
+# The workloads that production and the rehearsal share. An overlay sets the namespace and the image tag.
+# init-roles.sh is a copy of deploy/postgres/init-roles.sh: Kustomize reads no file outside this folder.
+# deploy/k8s/check.sh fails when the two copies differ.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - postgres.yaml
+  - artemis.yaml
+  - mb2e.yaml
+  - network-policy.yaml
+configMapGenerator:
+  - name: postgres-init
+    files:
+      - 10-init-roles.sh=init-roles.sh
+generatorOptions:
+  disableNameSuffixHash: true

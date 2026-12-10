@@ -1,0 +1,22 @@
+# The rehearsal in the namespace "mb2e-staging": the same workloads, restored from a copy of the dump.
+# No NodePort, so no webhook reaches it; no sync on start and no polling, so it never pushes the site.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mb2e-staging
+resources:
+  - namespace.yaml
+  - ../../base
+images:
+  - name: ghcr.io/mbero/mb2e
+    newTag: main
+patches:
+  - target:
+      kind: Deployment
+      name: mb2e
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: MB2E_SYNC_ON_START, value: "false"}
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: MB2E_POLL_INTERVAL_SECONDS, value: "0"}
