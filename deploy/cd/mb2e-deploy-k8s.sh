@@ -58,15 +58,16 @@ else
 fi
 
 # A one-file overlay on top of the overlay of the commit sets the image; no text replacement.
+# The values are quoted: a tag such as 1.37 or an all-digit SHA would otherwise be a number.
 cat > "$work/kustomize/kustomization.yaml" <<EOF
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../new/deploy/k8s/$OVERLAY
 images:
-  - name: $IMAGE
-    newName: ${ref%:*}
-    newTag: ${ref##*:}
+  - name: "$IMAGE"
+    newName: "${ref%:*}"
+    newTag: "${ref##*:}"
 EOF
 
 healthy() {
