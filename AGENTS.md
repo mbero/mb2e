@@ -148,6 +148,7 @@ wrapper, if one exists, lives in the folder of that tool, for example
 | Test coverage | `mvn -q clean verify` (JaCoCo minimum: 90 % lines, 75 % branches); UI: `npx ng test --watch=false --coverage` in `ui/` |
 | Integration / end-to-end tests | part of `mvn test`: `CliEndToEndTest`, `ServerModeEndToEndTest`, `DashboardLoginEndToEndTest` |
 | Lint / format | `n/a` |
+| Kubernetes manifests | `deploy/k8s/check.sh` (needs `kubectl`; also runs `kubeconform` when present, as in CI) |
 | Knowledge-base check | `bootstrap/check.sh` |
 | Knowledge-base index | `bootstrap/check.sh --index` |
 
