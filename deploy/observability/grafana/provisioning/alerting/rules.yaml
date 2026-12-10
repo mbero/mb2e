@@ -140,7 +140,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "sum(increase(container_oom_events_total{name=~\".+\"}[10m]))",
+                "expr": "sum(increase(vps_oom_kills_total{cgroup=\"/\"}[10m]))",
                 "instant": true
               }
             },
@@ -174,15 +174,74 @@
               }
             }
           ],
-          "noDataState": "OK",
+          "noDataState": "Alerting",
           "execErrState": "Error",
           "for": "0s",
           "labels": {
             "severity": "critical"
           },
           "annotations": {
-            "summary": "The kernel killed a container that reached its memory limit.",
-            "description": "See the panel \"OOM kills in the last 24 hours\" for the container, then playbook failure mode 5."
+            "summary": "The kernel killed a process that reached a memory limit on the server.",
+            "description": "See the panel \"OOM kills per container (24 h)\" for the cgroup, then playbook failure mode 5. No data also fires: then the file of the timer mb2e-oom-counter is missing."
+          }
+        },
+        {
+          "uid": "host-oom-counter-stale",
+          "title": "OOM counter stale",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "time() - max(node_textfile_mtime_seconds{file=~\".*oom.prom\"})",
+                "instant": true
+              }
+            },
+            {
+              "refId": "B",
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "reduce",
+                "expression": "A",
+                "reducer": "last"
+              }
+            },
+            {
+              "refId": "C",
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "B",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        300
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "Alerting",
+          "execErrState": "Error",
+          "for": "5m",
+          "labels": {
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "The OOM kill counters have not changed their file for more than 5 minutes.",
+            "description": "Run systemctl status mb2e-oom-counter.timer on the host; without the timer the OOM alert sees no new kills."
           }
         },
         {

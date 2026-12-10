@@ -2,7 +2,7 @@
 title: Server mode deployment — landscape and diagnostic playbooks
 type: lesson
 status: draft
-updated: 2026-12-09
+updated: 2026-12-10
 sources:
   - docker-compose.yml
   - .env.example
@@ -91,7 +91,7 @@ curl -fsS http://127.0.0.1:8080/healthz
 ### Failure mode 5 — a container was OOM-killed
 
 **Symptoms:** the panel "OOM kills in the last 24 hours" is above 0; a container restarted; the hosting provider reports OOM killer events.
-**Check:** `docker inspect <container> --format '{{.State.OOMKilled}} {{.RestartCount}}'`; `cat /sys/fs/cgroup/system.slice/docker-<id>.scope/memory.events` shows `oom_kill`; `memory.peak` in the same folder shows the highest use.
+**Check:** `docker inspect <container> --format '{{.State.OOMKilled}} {{.RestartCount}}'`; `cat /sys/fs/cgroup/system.slice/docker-<id>.scope/memory.events` shows `oom_kill`; `memory.peak` in the same folder shows the highest use. The panel "OOM kills per container (24 h)" names the cgroup: `docker/<name>`, `k3s/<namespace>/<pod>`, or `kubepods` for a pod that ended before the next count (every 30 s); for a pod, `kubectl -n <namespace> get pod <pod> -o jsonpath='{.status.containerStatuses[*].lastState.terminated.reason}'` shows `OOMKilled`.
 **Action:** raise the `mem_limit` of that service, or lower the runtime limit inside it (`GOMEMLIMIT`, Java heap) to about 80 % of the limit. Do not remove the limit: an unbounded service can take the memory of the whole host.
 
 ### Failure mode 6 — the disk fills up

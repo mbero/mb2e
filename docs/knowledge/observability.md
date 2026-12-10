@@ -16,6 +16,7 @@ sources:
   - src/main/java/io/github/mbero/mb2e/adapter/in/web/MicrometerDeployMetrics.java
   - .github/workflows/uptime.yml
   - deploy/k8s/monitoring/alloy-reader.yaml
+  - deploy/observability/oom-counter/oom-kills.sh
 tags: [deploy, observability]
 ---
 
@@ -121,11 +122,12 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` every 
 |---|---|---|
 | critical | Deployment failed | a `step=deploy outcome=failed` line in the last 5 minutes |
 | critical | Service does not answer | the public `/healthz` (Alloy blackbox probe) fails for 2 minutes, or the probe has no data |
-| critical | Container OOM-killed | any `container_oom_events_total` increase in 10 minutes |
+| critical | Container OOM-killed | any `vps_oom_kills_total{cgroup="/"}` increase in 10 minutes, or no such series |
 | critical | Disk almost full | more than 90 % of `/` for 5 minutes |
 | warning | Host memory high | more than 85 % for 10 minutes |
 | warning | CPU busy | more than 90 % of the vCPU for 15 minutes |
 | warning | Container restarts | 3 or more starts of one container in an hour |
+| warning | OOM counter stale | the file of the OOM counter is older than 5 minutes for 5 minutes |
 | warning | Disk filling up | more than 80 % of `/` for 15 minutes |
 | warning | mb2e heap full after GC | the old generation of mb2e more than 85 % used after a full collection for 15 minutes |
 | warning | mb2e spends its time in GC | GC overhead of mb2e above 10 % for 15 minutes |
@@ -178,6 +180,7 @@ Every container has a `mem_limit`, and every runtime inside it has its own lower
 - `node_boot_time_seconds` is the start of the physical host, not of the VPS: the dashboard has no uptime panel.
 - Pressure (PSI) of the VPS is `container_pressure_*{id="/"}`.
 - The Loki image has no shell and no HTTP client, so Loki has no health check. Alloy and Grafana retry until it answers.
+- cAdvisor counts OOM kills from the kernel log (`/dev/kmsg`), which the LXC container lacks, so `container_oom_events_total` stays 0. The timer `mb2e-oom-counter` (`deploy/observability/oom-counter/`) writes `vps_oom_kills_total` every 30 s from `memory.events` of the cgroup root (`cgroup="/"`), `kubepods`, each Docker container (`docker/<name>`) and each pod (`k3s/<namespace>/<pod>`); the `textfile` collector of Alloy reads it. Install: `sh deploy/observability/oom-counter/install.sh` as root. `/proc/vmstat` counts the whole physical host.
 
 ### Evidence
 

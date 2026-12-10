@@ -50,7 +50,7 @@ Open a document only when its title matches the question.
 | [`knowledge/observability.md`](knowledge/observability.md) | Observability — how logs, metrics and the history reach Grafana | knowledge | current | 2026-12-10 |
 | [`knowledge/server-mode.md`](knowledge/server-mode.md) | Server mode — how a push becomes a deployed site | knowledge | current | 2026-12-06 |
 | [`knowledge/video-mode.md`](knowledge/video-mode.md) | Video mode — which notes qualify for a narrated video | knowledge | current | 2026-12-02 |
-| [`lessons-learned/server-deployment-playbook.md`](lessons-learned/server-deployment-playbook.md) | Server mode deployment — landscape and diagnostic playbooks | lesson | draft | 2026-12-09 |
+| [`lessons-learned/server-deployment-playbook.md`](lessons-learned/server-deployment-playbook.md) | Server mode deployment — landscape and diagnostic playbooks | lesson | draft | 2026-12-10 |
 | [`qa/project-rules.md`](qa/project-rules.md) | Project exceptions to the global coding rules | lesson | current | 2026-11-26 |
 | [`qa/review-ignore.md`](qa/review-ignore.md) | Known false alarms of code review in this project | lesson | current | 2026-11-25 |
 | [`qa/review-learnings.md`](qa/review-learnings.md) | Register of code-review findings that may recur | lesson | current | 2026-11-25 |
