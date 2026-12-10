@@ -149,6 +149,7 @@ wrapper, if one exists, lives in the folder of that tool, for example
 | Integration / end-to-end tests | part of `mvn test`: `CliEndToEndTest`, `ServerModeEndToEndTest`, `DashboardLoginEndToEndTest` |
 | Lint / format | `n/a` |
 | Kubernetes manifests | `deploy/k8s/check.sh` (needs `kubectl`; also runs `kubeconform` when present, as in CI) |
+| Compose files | `deploy/check-compose.sh` (needs Docker; renders both compose files of the server, as in CI) |
 | Knowledge-base check | `bootstrap/check.sh` |
 | Knowledge-base index | `bootstrap/check.sh --index` |
 

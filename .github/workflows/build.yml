@@ -27,6 +27,8 @@ jobs:
           sudo tar -xzf /tmp/kubeconform.tar.gz -C /usr/local/bin kubeconform
       - name: Check the Kubernetes manifests
         run: deploy/k8s/check.sh
+      - name: Check the compose files
+        run: deploy/check-compose.sh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
