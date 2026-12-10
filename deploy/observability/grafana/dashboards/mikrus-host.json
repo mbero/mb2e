@@ -1344,7 +1344,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "increase(vps_oom_kills_total{cgroup!~\"/|kubepods\"}[24h]) > 0",
+          "expr": "increase(vps_oom_kills_total{cgroup!=\"/\"}[24h]) > 0",
           "legendFormat": "{{cgroup}}"
         }
       ],
