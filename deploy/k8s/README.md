@@ -15,6 +15,7 @@ deploy/k8s/
 │   ├── mb2e/                # production: NodePorts 30080, 30081, 30432 for Caddy, Alloy and Grafana
 │   └── mb2e-staging/        # rehearsal: no NodePort, no sync on start, no polling
 ├── lab/                     # practice namespace with a 192 MiB quota
+├── monitoring/              # service account "alloy": read the kubelet metrics only
 └── check.sh                 # render every folder; compare the two init scripts
 ```
 

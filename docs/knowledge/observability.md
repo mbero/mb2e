@@ -2,7 +2,7 @@
 title: Observability — how logs, metrics and the history reach Grafana
 type: knowledge
 status: current
-updated: 2026-12-09
+updated: 2026-12-10
 sources:
   - deploy/observability/docker-compose.yml
   - deploy/observability/config.alloy
@@ -15,6 +15,7 @@ sources:
   - deploy/observability/grafana/dashboards/mb2e-jvm.json
   - src/main/java/io/github/mbero/mb2e/adapter/in/web/MicrometerDeployMetrics.java
   - .github/workflows/uptime.yml
+  - deploy/k8s/monitoring/alloy-reader.yaml
 tags: [deploy, observability]
 ---
 
@@ -146,6 +147,25 @@ The probe cannot report a down host, so `.github/workflows/uptime.yml` checks `h
 - GitHub may start a scheduled run 5–15 minutes late, so the check finds an outage within about 30 minutes. Grafana stays the first alert while the host runs.
 - GitHub pauses the schedule after 60 days without activity in the repository; *Actions → uptime → Enable workflow* starts it again.
 - *Run workflow* with a `url` checks another address, for example a wrong one to test the failure e-mail.
+
+### Pods of the k3s cluster
+
+Alloy runs in compose, outside the cluster, so a failure of k3s stays visible (ADR 0020). It reads the pods in two ways:
+
+- **Logs:** the kubelet files `/var/log/pods/<namespace>_<pod>_<uid>/<container>/0.log`, mounted read-only. `stage.cri` removes the kubelet prefix. The label `service` is the container name in namespace `mb2e` (the same as in compose, so the dashboards and the step labels keep working), `<container>-staging` in `mb2e-staging`, and `<namespace>/<container>` elsewhere. Every pod line has `project="k3s"`.
+- **Memory, CPU, OOM kills:** `https://<node-address>:10250/metrics/cadvisor` of the kubelet, with the token of the service account `alloy` (`deploy/k8s/monitoring/`, only `get` on `nodes/metrics`). Only container series stay, with `name="<namespace>/<container>"`; the panels and the OOM alert that group by `name` show them beside the compose containers.
+
+Set-up on the host, once, before `docker compose up -d` of the observability stack (compose refuses to start without the three secret files):
+
+```sh
+kubectl apply -k deploy/k8s/monitoring
+cd deploy/observability && umask 077
+kubectl -n monitoring get secret alloy-token -o jsonpath='{.data.token}' | base64 -d > secrets/k8s_token
+cp /var/lib/rancher/k3s/agent/server-ca.crt secrets/k8s_ca
+printf '%s\n' '<private address of the node>' > secrets/k8s_node_address
+```
+
+The JVM metrics of mb2e still come from `mb2e:8081` on the compose network; after the move they come from the NodePort 30081.
 
 ### Memory rule
 

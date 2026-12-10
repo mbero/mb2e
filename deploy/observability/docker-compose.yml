@@ -43,6 +43,11 @@ services:
       - --storage.tsdb.retention.time=30d
       # Alloy pushes the metrics; Prometheus scrapes only itself.
       - --web.enable-remote-write-receiver
+    # Read access to the kubelet metrics of the k3s cluster: token, CA and node address (see config.alloy).
+    secrets:
+      - k8s_token
+      - k8s_ca
+      - k8s_node_address
     environment:
       GOMEMLIMIT: 200MiB
     volumes:
@@ -76,6 +81,8 @@ services:
       - /sys:/host/sys:ro
       - /:/rootfs:ro
       - /var/lib/docker:/var/lib/docker:ro
+      # The pod logs of the k3s cluster, written by the kubelet.
+      - /var/log/pods:/var/log/pods:ro
     cgroup: host
     # No mem_limit on purpose: in an LXC container (Mikrus) /proc/meminfo shows the memory limit of the
     # reader's cgroup, so with a limit the host memory panels would show the limit of Alloy, not the host.
@@ -163,6 +170,12 @@ secrets:
     file: ./secrets/grafana_db_password
   grafana_smtp_password:
     file: ./secrets/grafana_smtp_password
+  k8s_token:
+    file: ./secrets/k8s_token
+  k8s_ca:
+    file: ./secrets/k8s_ca
+  k8s_node_address:
+    file: ./secrets/k8s_node_address
 
 volumes:
   loki-data:
