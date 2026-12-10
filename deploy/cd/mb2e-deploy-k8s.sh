@@ -6,6 +6,9 @@
 # of the commit, wait for the rollout and /healthz; on failure "rollout undo". One "step=cd" line per run.
 set -eu
 umask 077
+# k3s lives in /usr/local/bin, which some callers (cron, a bare root shell) leave out of PATH.
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
 
 DEPLOY_DIR="<deploy-dir>"
 IMAGE="ghcr.io/mbero/mb2e"
