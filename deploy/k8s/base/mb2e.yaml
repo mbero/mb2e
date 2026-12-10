@@ -1,0 +1,144 @@
+# The mb2e service: one replica, because the workspace lock refuses a second writer on the same volume.
+# "Recreate" stops the old pod before the new one starts, for the same reason.
+# The secret "mb2e-env" holds the variables of .env; "mb2e-db-password" and "broker-password" hold one file each.
+# Service links stay off: a Service named "mb2e" would otherwise add variables that start with MB2E_.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mb2e
+  labels:
+    app: mb2e
+spec:
+  selector:
+    app: mb2e
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+    - name: management
+      port: 8081
+      targetPort: management
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mb2e-workspace
+  labels:
+    app: mb2e
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mb2e
+  labels:
+    app: mb2e
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mb2e
+  template:
+    metadata:
+      labels:
+        app: mb2e
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # Longer than the 60 s that a run in progress may take to finish.
+      terminationGracePeriodSeconds: 75
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        fsGroup: 10001
+      containers:
+        - name: mb2e
+          image: ghcr.io/mbero/mb2e:main
+          envFrom:
+            - secretRef:
+                name: mb2e-env
+          env:
+            - name: MB2E_DB_URL
+              value: jdbc:postgresql://postgres:5432/apps
+            - name: MB2E_DB_USER
+              value: mb2e
+            - name: MB2E_DB_PASSWORD_FILE
+              value: /run/secrets/mb2e_db_password
+            - name: MB2E_VIDEO_BROKER_URL
+              value: tcp://artemis:61616
+            - name: MB2E_VIDEO_BROKER_USER
+              value: apps
+            - name: MB2E_VIDEO_BROKER_PASSWORD_FILE
+              value: /run/secrets/broker_password
+            - name: MB2E_LOG_FILE
+              value: /var/lib/mb2e/logs/steps.log
+            - name: MB2E_HTTP_PORT
+              value: "8080"
+            - name: MB2E_MANAGEMENT_PORT
+              value: "8081"
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: management
+              containerPort: 8081
+          resources:
+            requests:
+              memory: 384Mi
+              cpu: 100m
+            limits:
+              memory: 768Mi
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          # The first start clones both repositories; allow it five minutes.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+          volumeMounts:
+            - name: workspace
+              mountPath: /var/lib/mb2e
+            - name: tmp
+              mountPath: /tmp
+            - name: secrets
+              mountPath: /run/secrets
+              readOnly: true
+      volumes:
+        - name: workspace
+          persistentVolumeClaim:
+            claimName: mb2e-workspace
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: secrets
+          projected:
+            sources:
+              - secret:
+                  name: mb2e-db-password
+              - secret:
+                  name: broker-password

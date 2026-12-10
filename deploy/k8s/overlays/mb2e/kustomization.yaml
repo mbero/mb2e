@@ -1,0 +1,12 @@
+# Production in the namespace "mb2e". The deploy sets the image tag to the commit: kustomize edit set image.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mb2e
+resources:
+  - namespace.yaml
+  - ../../base
+  - node-ports.yaml
+  - grafana-to-postgres.yaml
+images:
+  - name: ghcr.io/mbero/mb2e
+    newTag: main

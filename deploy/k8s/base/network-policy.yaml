@@ -1,0 +1,35 @@
+# Only mb2e reaches the database and the broker inside the cluster.
+# The production overlay adds the path from the host for the read-only Grafana role.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-from-mb2e
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: mb2e
+      ports:
+        - port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: artemis-from-mb2e
+spec:
+  podSelector:
+    matchLabels:
+      app: artemis
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: mb2e
+      ports:
+        - port: 61616

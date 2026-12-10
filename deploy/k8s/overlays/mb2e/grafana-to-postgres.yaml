@@ -1,0 +1,18 @@
+# Grafana runs in compose on the host and reaches PostgreSQL through the NodePort 30432.
+# kube-proxy rewrites the source of host traffic to the gateway of the pod network (assumed 10.42.0.1/32:
+# confirm in the rehearsal with a connection from the host).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-from-host
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 10.42.0.1/32
+      ports:
+        - port: 5432

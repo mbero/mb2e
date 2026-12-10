@@ -1,0 +1,6 @@
+# The practice namespace "lab". The quota keeps practice pods within 192 MiB, so they cannot take
+# the memory of mb2e; the limit range gives a pod without its own limits a small default.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - lab.yaml
