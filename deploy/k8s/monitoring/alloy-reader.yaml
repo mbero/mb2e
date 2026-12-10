@@ -1,0 +1,44 @@
+# The kubelet checks each scrape of /metrics/cadvisor against the resource nodes/metrics.
+# The token secret keeps one long-lived token; the host copies it into deploy/observability/secrets/k8s_token.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: alloy
+  namespace: monitoring
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: alloy-token
+  namespace: monitoring
+  annotations:
+    kubernetes.io/service-account.name: alloy
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubelet-metrics-reader
+rules:
+  - apiGroups: [""]
+    resources: ["nodes/metrics"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: alloy-kubelet-metrics-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kubelet-metrics-reader
+subjects:
+  - kind: ServiceAccount
+    name: alloy
+    namespace: monitoring

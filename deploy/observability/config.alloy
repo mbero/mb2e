@@ -1,4 +1,4 @@
-// Grafana Alloy: container logs to Loki, host and container metrics to Prometheus.
+// Grafana Alloy: container and pod logs to Loki, host, container and pod metrics to Prometheus.
 
 // ---- Logs ----------------------------------------------------------------------------------------
 
@@ -30,6 +30,70 @@ loki.source.docker "containers" {
   targets       = discovery.docker.containers.targets
   relabel_rules = discovery.relabel.containers.rules
   forward_to    = [loki.process.steps.receiver]
+}
+
+// Pod logs of the k3s cluster, read from the files of the kubelet: /var/log/pods/<ns>_<pod>_<uid>/<container>/0.log.
+// Production pods (namespace "mb2e") get the service name of compose, so the dashboards and the step labels
+// keep working after the move; the rehearsal gets "<container>-staging"; other namespaces "<ns>/<container>".
+local.file_match "pods" {
+  path_targets = [{"__path__" = "/var/log/pods/*/*/*.log"}]
+}
+
+discovery.relabel "pods" {
+  targets = local.file_match.pods.targets
+
+  rule {
+    source_labels = ["__path__"]
+    regex         = "/var/log/pods/([^_]+)_([^_]+)_[^/]+/([^/]+)/.*"
+    target_label  = "namespace"
+    replacement   = "$1"
+  }
+  rule {
+    source_labels = ["__path__"]
+    regex         = "/var/log/pods/([^_]+)_([^_]+)_[^/]+/([^/]+)/.*"
+    target_label  = "pod"
+    replacement   = "$2"
+  }
+  rule {
+    source_labels = ["__path__"]
+    regex         = "/var/log/pods/([^_]+)_([^_]+)_[^/]+/([^/]+)/.*"
+    target_label  = "container"
+    replacement   = "$3"
+  }
+  rule {
+    source_labels = ["namespace", "container"]
+    separator     = "/"
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["namespace", "container"]
+    separator     = "/"
+    regex         = "mb2e/(.*)"
+    target_label  = "service"
+    replacement   = "$1"
+  }
+  rule {
+    source_labels = ["namespace", "container"]
+    separator     = "/"
+    regex         = "mb2e-staging/(.*)"
+    target_label  = "service"
+    replacement   = "$1-staging"
+  }
+  rule {
+    target_label = "project"
+    replacement  = "k3s"
+  }
+}
+
+loki.source.file "pods" {
+  targets    = discovery.relabel.pods.output
+  forward_to = [loki.process.cri.receiver]
+}
+
+// The kubelet writes "<time> <stream> <F|P> <line>"; keep the line and join split long lines.
+loki.process "cri" {
+  stage.cri {}
+  forward_to = [loki.process.steps.receiver]
 }
 
 // mb2e writes "HH:mm:ss.SSS LEVEL logger - message". A step line has the message
@@ -140,6 +204,53 @@ prometheus.relabel "containers" {
   rule {
     action = "labeldrop"
     regex  = "container_label_.*"
+  }
+}
+
+// Memory, CPU and OOM kills of the k3s pods from the cAdvisor of the kubelet. The service account "alloy"
+// may only read node metrics; its token, the cluster CA and the node address are files on the host.
+// Only container series stay, named "<namespace>/<container>", so the panels that group by "name" show them
+// beside the compose containers, and the root cgroup is not counted twice.
+local.file "k8s_node_address" {
+  filename = "/run/secrets/k8s_node_address"
+}
+
+prometheus.scrape "kubelet_cadvisor" {
+  targets           = [{"__address__" = string.trim_space(local.file.k8s_node_address.content) + ":10250"}]
+  scheme            = "https"
+  metrics_path      = "/metrics/cadvisor"
+  bearer_token_file = "/run/secrets/k8s_token"
+  tls_config {
+    ca_file = "/run/secrets/k8s_ca"
+  }
+  forward_to      = [prometheus.relabel.kubelet_cadvisor.receiver]
+  scrape_interval = "30s"
+  job_name        = "kubelet-cadvisor"
+}
+
+prometheus.relabel "kubelet_cadvisor" {
+  forward_to = [prometheus.remote_write.local.receiver]
+
+  rule {
+    action        = "keep"
+    source_labels = ["container"]
+    regex         = ".+"
+  }
+  rule {
+    action        = "drop"
+    source_labels = ["container"]
+    regex         = "POD"
+  }
+  rule {
+    action        = "replace"
+    source_labels = ["namespace", "container"]
+    separator     = "/"
+    target_label  = "name"
+  }
+  rule {
+    action       = "replace"
+    target_label = "project"
+    replacement  = "k3s"
   }
 }
 
