@@ -1,6 +1,8 @@
 # Grafana runs in compose on the host and reaches PostgreSQL through the NodePort 30432.
-# kube-proxy rewrites the source of host traffic to the gateway of the pod network, 10.42.0.1
-# (confirmed with the access log of a test pod behind a NodePort).
+# kube-proxy rewrites the source of host traffic to the gateway of the pod network, 10.42.0.1. The policy sees
+# traffic from a container before that rewrite, so it also allows the Docker networks of the host: "mb2e"
+# (172.18.0.0/16, the default route of the Grafana container) and "observability" (172.19.0.0/16).
+# PostgreSQL still asks for the password of the read-only role "grafana".
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -14,5 +16,9 @@ spec:
     - from:
         - ipBlock:
             cidr: 10.42.0.1/32
+        - ipBlock:
+            cidr: 172.18.0.0/16
+        - ipBlock:
+            cidr: 172.19.0.0/16
       ports:
         - port: 5432
