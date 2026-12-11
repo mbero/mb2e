@@ -2,7 +2,7 @@
 title: Observability — how logs, metrics and the history reach Grafana
 type: knowledge
 status: current
-updated: 2026-12-10
+updated: 2026-12-11
 sources:
   - deploy/observability/docker-compose.yml
   - deploy/observability/config.alloy
@@ -60,7 +60,7 @@ Copy the folder from macOS with `COPYFILE_DISABLE=1 tar --no-xattrs`; Grafana re
 | Container logs (Docker API) | Alloy `loki.source.docker` | Loki | `project`, `service`, `container`; for mb2e also `level`, `step`, `outcome` |
 | Host (`/proc`, `/sys`) | Alloy `prometheus.exporter.unix` | Prometheus | `node_*`, `instance="mikrus"` |
 | Containers (cgroups, containerd) | Alloy `prometheus.exporter.cadvisor` | Prometheus | `container_*` with `name`, `project`, `service` |
-| mb2e JVM, HTTP, deployments (`/actuator/prometheus` on `mb2e:8081`, network `mb2e`) | Alloy `prometheus.scrape "mb2e"`, every 30 s | Prometheus | `jvm_*`, `http_server_requests_*`, `tomcat_*`, `mb2e_deploy_*`; `job="mb2e"`, `application="mb2e"` |
+| mb2e JVM, HTTP, deployments (`/actuator/prometheus` on the NodePort `k3s-node:30081`) | Alloy `prometheus.scrape "mb2e"`, every 30 s | Prometheus | `jvm_*`, `http_server_requests_*`, `tomcat_*`, `mb2e_deploy_*`; `job="mb2e"`, `application="mb2e"` |
 | Deployment history | Grafana | PostgreSQL | `mb2e.deployments`, role `grafana` |
 
 ### Dashboards
@@ -167,7 +167,7 @@ cp /var/lib/rancher/k3s/agent/server-ca.crt secrets/k8s_ca
 printf '%s\n' '<private address of the node>' > secrets/k8s_node_address
 ```
 
-The JVM metrics of mb2e still come from `mb2e:8081` on the compose network; after the move they come from the NodePort 30081.
+Alloy reads the JVM metrics of mb2e from the NodePort 30081, and Grafana reads the deployment history from the NodePort 30432. Both reach the node as `k3s-node`: the compose file adds it to `/etc/hosts` from `K3S_NODE_IP` in the file `.env` beside it. Caddy reaches mb2e on the NodePort 30080 through `MB2E_UPSTREAM` in a systemd drop-in of `caddy.service`.
 
 ### Memory rule
 

@@ -4,5 +4,7 @@
 #   chmod 644 /etc/cron.d/mb2e-backup
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# PostgreSQL runs as the pod postgres-0 of this namespace in the k3s cluster.
+KUBE_NAMESPACE=mb2e
 30 3 * * * root <deploy-dir>/deploy/backup/backup-database.sh >/dev/null 2>&1
 15 4 * * 0 root sh <deploy-dir>/deploy/backup/restore-test.sh 2>&1 | logger -t mb2e-backup

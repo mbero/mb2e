@@ -95,6 +95,10 @@ services:
         condition: service_started
       prometheus:
         condition: service_healthy
+    # The node address of the k3s cluster, for the NodePorts of mb2e and PostgreSQL. K3S_NODE_IP comes from
+    # the file .env beside this file on the host.
+    extra_hosts:
+      - "k3s-node:${K3S_NODE_IP:-127.0.0.1}"
     # The network "mb2e" lets Alloy read the metrics port of mb2e, which no host port publishes.
     networks:
       - default
@@ -135,6 +139,10 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana-dashboards:ro
       - grafana-data:/var/lib/grafana
+    # The node address of the k3s cluster, for the NodePorts of mb2e and PostgreSQL. K3S_NODE_IP comes from
+    # the file .env beside this file on the host.
+    extra_hosts:
+      - "k3s-node:${K3S_NODE_IP:-127.0.0.1}"
     # The loopback only: no public port. Open it through an SSH tunnel.
     ports:
       - "127.0.0.1:3000:3000"
