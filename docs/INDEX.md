@@ -2,7 +2,7 @@
 title: Knowledge base index
 type: context
 status: current
-updated: 2026-12-10
+updated: 2026-12-11
 sources: []
 tags: [meta, index]
 ---
