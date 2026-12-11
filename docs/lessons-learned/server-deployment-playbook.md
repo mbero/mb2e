@@ -2,7 +2,7 @@
 title: Server mode deployment — landscape and diagnostic playbooks
 type: lesson
 status: draft
-updated: 2026-12-10
+updated: 2026-12-11
 sources:
   - docker-compose.yml
   - .env.example
@@ -13,6 +13,7 @@ sources:
   - .github/workflows/deploy.yml
   - deploy/cd/mb2e-deploy.sh
   - deploy/cd/mb2e-deploy-k8s.sh
+  - deploy/k8s/overlays/mb2e/kustomization.yaml
   - .github/workflows/uptime.yml
 tags: [server-mode, docker, operations]
 ---
@@ -25,7 +26,7 @@ tags: [server-mode, docker, operations]
 
 ### What this component does
 
-The container runs `mb2e serve`. It receives a GitHub push webhook and pushes the built site to the target repository.
+The container runs `mb2e serve`. It receives a GitHub push webhook and pushes the built site to the target repository. On the Mikrus VPS it runs since 2026-12-11 as a pod in the k3s namespace `mb2e`, with PostgreSQL and Artemis ([`k3s-on-mikrus.md`](../knowledge/k3s-on-mikrus.md)); the compose values below are the same in the manifests of `deploy/k8s/base/`.
 
 ### Configuration that matters
 
@@ -44,7 +45,7 @@ The container runs `mb2e serve`. It receives a GitHub push webhook and pushes th
 | Mikrus host | `deploy/Caddyfile.mikrus`, `deploy/docker-compose.mikrus.yml`, image `mb2e:prod` | VPS | The Mikrus proxy ends HTTPS and forwards plain HTTP from a public IPv6 address; Caddy on port 80 sets `X-Forwarded-Proto https`, or the OAuth callback starts with `http://`. The VPS has one vCPU, so the image comes from the workstation |
 | OOM kills | a `mem_limit` on every service, a runtime limit below it (`GOMEMLIMIT`, Java heap) | both compose files | A service that reaches its limit is killed by the kernel with no graceful shutdown, and the provider reports every kill. Grafana 13 under 256 MiB was killed again and again on its first start. Watch "OOM kills in the last 24 hours" in Grafana |
 | Observability | `deploy/observability/`, Grafana on `127.0.0.1:3000` | VPS | A separate compose; open Grafana through an SSH tunnel. In LXC, `/proc/meminfo` shows the memory limit of the reader, so Alloy runs without `mem_limit` (see [`observability.md`](../knowledge/observability.md)) |
-| `MB2E_MANAGEMENT_PORT` | `8081` | `docker-compose.yml` | JVM, HTTP and deployment metrics for Alloy on the network `mb2e`; no host port. Check: `up{job="mb2e"}` is `1` in Grafana Explore |
+| `MB2E_MANAGEMENT_PORT` | `8081` | `docker-compose.yml`, `deploy/k8s/base/mb2e.yaml` | JVM, HTTP and deployment metrics for Alloy, in k3s through the NodePort 30081; no public port. Check: `up{job="mb2e"}` is `1` in Grafana Explore |
 | `secrets/` | mode `700`; the files keep the default mode | host folder | Compose mounts each file as it is; a file with mode `600` owned by root cannot be read by the container users |
 
 ---
@@ -54,10 +55,15 @@ The container runs `mb2e serve`. It receives a GitHub push webhook and pushes th
 ### Shared toolkit
 
 ```bash
-docker compose ps
+k3s kubectl -n mb2e get pods                         # production in k3s
+k3s kubectl -n mb2e logs deploy/mb2e --tail 100
+k3s kubectl -n mb2e exec deploy/mb2e -- curl -fsS http://127.0.0.1:8080/healthz
+docker compose ps                                    # a local run or compose on a host without k3s
 docker compose logs --tail 100 mb2e
 curl -fsS http://127.0.0.1:8080/healthz
 ```
+
+In k3s, read `docker compose logs <service>` below as `k3s kubectl -n mb2e logs <pod>`, and `docker compose ps` as `k3s kubectl -n mb2e get pods`.
 
 ### Failure mode 1 — the service does not start
 
@@ -111,7 +117,7 @@ curl -fsS http://127.0.0.1:8080/healthz
 
 ## Part 3 — Operations on the VPS
 
-The host runs two Compose projects: the services (`<deploy-dir>`, files from `docker-compose.yml`, `deploy/` and `.env`) and the observability stack (`<observability-dir>`, files from `deploy/observability/`). Secrets stay on the host and are never printed.
+The host runs the services in the k3s namespace `mb2e` (files from `deploy/k8s/`, secrets made from `<deploy-dir>/.env` and `secrets/`) and the observability stack in compose (`<observability-dir>`, files from `deploy/observability/`). `<deploy-dir>` keeps `docker-compose.yml`, `deploy/` and `.env` of the deployed commit: the backup scripts run from it, and compose is the way back. Secrets stay on the host and are never printed.
 
 ### Update the service
 
@@ -132,10 +138,33 @@ A merge to `main` deploys by itself (`.github/workflows/deploy.yml`, [ADR 0019](
 
 A change in `deploy/cd/` needs `sh deploy/cd/install.sh "<public key line>"` on the host after the merge. `TARGET=k8s` installs the deploy to the k3s cluster instead ([ADR 0022](../decisions/0022-deploy-to-k3s-through-the-same-ssh-gate.md)); a rehearsal runs as root with `MB2E_DEPLOY_NAMESPACE=mb2e-staging MB2E_DEPLOY_OVERLAY=overlays/mb2e-staging`, and `MB2E_DEPLOY_IMAGE_REF` names another image to test the rollback. **Rotate the deploy key:** create a new key pair on the host, run `install.sh` with the new public key, store the private key with `gh secret set DEPLOY_SSH_KEY --env production` straight from the host, then delete it there.
 
+### Production in k3s
+
+| Task | Command (as root on the host) |
+|---|---|
+| State | `k3s kubectl -n mb2e get pods,pvc`; `k3s kubectl top pod -n mb2e` |
+| Stop mb2e, keep the database | `k3s kubectl -n mb2e scale deployment/mb2e --replicas=0` (the site answers `502`) |
+| Start mb2e | `k3s kubectl -n mb2e scale deployment/mb2e --replicas=1`; ready in about 60–90 s |
+| Restart | `k3s kubectl -n mb2e rollout restart deployment/mb2e` |
+| Deploy one commit by hand | *Actions → deploy → Run workflow* with its SHA; on the host: `sudo /usr/local/sbin/mb2e-deploy <sha> < <tar of docker-compose.yml and deploy/ of that commit>` |
+| Roll back the last deploy | `k3s kubectl -n mb2e rollout undo deployment/mb2e`; the next merge sets the image again |
+| Restore the database | `k3s kubectl -n mb2e exec -i postgres-0 -- pg_restore -U postgres -d apps --clean --if-exists < /var/backups/mb2e/<file>.dump`, then the restart above; then `KUBE_NAMESPACE=mb2e sh <observability-dir>/create-grafana-role.sh` |
+| Change a secret | `k3s kubectl -n mb2e create secret generic mb2e-env --from-env-file=<deploy-dir>/.env --dry-run=client -o yaml \| k3s kubectl apply -f -`, then the restart above |
+| Shell in a pod | `k3s kubectl -n mb2e exec -it deploy/mb2e -- sh` (or Freelens through the SSH tunnel to the API) |
+
+**Back to compose** (k3s fails and cannot be fixed soon; about 3 minutes without the site):
+
+1. `k3s kubectl -n mb2e scale deployment/mb2e --replicas=0`, then `KUBE_NAMESPACE=mb2e sh deploy/backup/backup-database.sh` in `<deploy-dir>` (skip it if PostgreSQL in k3s is gone: use the newest dump).
+2. `docker compose -f docker-compose.yml -f deploy/docker-compose.mikrus.yml start postgres artemis`, then `docker exec -i mb2e-postgres-1 pg_restore -U postgres -d apps --clean --if-exists < <dump>` and `sh <observability-dir>/create-grafana-role.sh`.
+3. `docker compose -f docker-compose.yml -f deploy/docker-compose.mikrus.yml start mb2e`; wait for `curl -fsS http://127.0.0.1:8080/healthz`.
+4. `rm /etc/systemd/system/caddy.service.d/mb2e-upstream.conf && systemctl daemon-reload && systemctl restart caddy`: Caddy falls back to `127.0.0.1:8080`.
+5. `TARGET=compose sh deploy/cd/install.sh "<public key line of the deploy key>"`; remove the line `KUBE_NAMESPACE=mb2e` from `/etc/cron.d/mb2e-backup`.
+6. In `<observability-dir>`: Alloy scrapes `mb2e:8081` and Grafana reads `postgres:5432` again (the files of the commit before the switch, `git show 6caeb2b:deploy/observability/...`), then `docker compose up -d alloy grafana`.
+
 ### Failure mode 8 — the deploy job fails
 
 **Symptoms:** the job `deploy` is red; GitHub sends an e-mail.
-**Check:** the job log names the stage. `cannot be pulled`: the package is not public or the image job failed. `backup failed`: PostgreSQL is down (failure mode 1). `rolling_back` then `failed`: the new version did not become healthy and the previous one runs again; read `docker compose logs mb2e` for the start error. `another deploy is running`: two deploys at once; run the job again. A connection error: the host, its SSH port or the panel firewall. `running version ..., expected ...` after `deployed`: the proxy serves another container; check `docker ps` and the Caddy upstream.
+**Check:** the job log names the stage. `cannot be pulled`: the package is not public or the image job failed. `backup failed`: PostgreSQL is down (failure mode 1). `rolling_back` then `failed`: the new version did not become healthy and the previous one runs again; read `k3s kubectl -n mb2e logs deploy/mb2e --previous` for the start error. `another deploy is running`: two deploys at once; run the job again. A connection error: the host, its SSH port or the panel firewall. `running version ..., expected ...` after `deployed`: the proxy serves another container; check `docker ps` and the Caddy upstream.
 **Action:** fix the cause in a new pull request; the merge deploys again.
 
 ### Failure mode 9 — the uptime job fails
@@ -166,7 +195,8 @@ Results: `journalctl -t mb2e-backup`. Restore into production after a data loss:
 ```bash
 df -h / && docker system df                      # disk
 journalctl -t mb2e-backup --since -8d | tail      # last dumps and the Sunday restore test
-docker ps --format '{{.Names}} {{.Status}}'       # every container up and healthy
+docker ps --format '{{.Names}} {{.Status}}'       # every observability container up and healthy
+k3s kubectl get pods -A                           # every pod Running, few restarts
 apt list --upgradable 2>/dev/null | wc -l          # host packages to update
 ```
 Update the host packages with `apt-get upgrade`; a reboot is safe: every container and Caddy come back without a login in about 40 s.
