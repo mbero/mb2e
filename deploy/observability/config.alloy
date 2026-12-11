@@ -168,9 +168,10 @@ prometheus.exporter.cadvisor "containers" {
   storage_duration = "2m"
 }
 
-// JVM, HTTP and deployment metrics of mb2e from its management port on the network "mb2e".
+// JVM, HTTP and deployment metrics of mb2e from the NodePort of its management port in the k3s cluster.
+// "k3s-node" is the node address that docker-compose.yml adds to /etc/hosts of the container.
 prometheus.scrape "mb2e" {
-  targets         = [{"__address__" = "mb2e:8081", "service" = "mb2e"}]
+  targets         = [{"__address__" = "k3s-node:30081", "service" = "mb2e"}]
   metrics_path    = "/actuator/prometheus"
   forward_to      = [prometheus.remote_write.local.receiver]
   scrape_interval = "30s"

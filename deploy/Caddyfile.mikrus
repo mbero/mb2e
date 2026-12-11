@@ -1,8 +1,12 @@
 # Caddy site for mb2e on a Mikrus VPS. The Mikrus proxy ends HTTPS for the free subdomain and
 # forwards plain HTTP to an IPv6 port of the VPS, so Caddy here has no certificate.
 # Tomcat trusts X-Forwarded-Proto only from a private address; the Mikrus proxy connects from
-# a public one. Caddy sets the forwarded headers itself and calls the service on the loopback.
-# Install: cp deploy/Caddyfile.mikrus /etc/caddy/Caddyfile && systemctl reload caddy
+# a public one. Caddy sets the forwarded headers itself and calls the service.
+# MB2E_UPSTREAM names the service: the loopback port of compose by default, or the NodePort of the
+# k3s cluster on the private address, set in a systemd drop-in of caddy.service:
+#   [Service]
+#   Environment=MB2E_UPSTREAM=<private-ip>:30080
+# Install: cp deploy/Caddyfile.mikrus /etc/caddy/Caddyfile && systemctl restart caddy
 
 {
 	auto_https off
@@ -27,7 +31,7 @@
 
 	# The browser and GitHub reach the service over HTTPS at the Mikrus proxy, so the
 	# OAuth callback address must start with https.
-	reverse_proxy 127.0.0.1:8080 {
+	reverse_proxy {$MB2E_UPSTREAM:127.0.0.1:8080} {
 		header_up X-Forwarded-Proto https
 		header_up X-Forwarded-Host {host}
 	}

@@ -18,7 +18,7 @@ datasources:
   - name: mb2e history
     uid: mb2e-history
     type: grafana-postgresql-datasource
-    url: postgres:5432
+    url: k3s-node:30432
     user: grafana
     jsonData:
       database: apps
