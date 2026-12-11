@@ -1,8 +1,8 @@
 ---
 title: Run PostgreSQL and the Artemis broker in the mb2e compose file; mbve joins its network
 type: decision
-status: current
-updated: 2026-12-06
+status: superseded
+updated: 2026-12-11
 sources:
   - docker-compose.yml
   - deploy/postgres/init-roles.sh
@@ -13,12 +13,14 @@ tags: [deployment, messaging, persistence]
 
 | Field | Value |
 |---|---|
-| Status | accepted |
+| Status | superseded |
 | Date | 2026-12-06 |
 | Deciders | Project owner (2026-12-06) |
 | Supersedes | none |
-| Superseded by | none |
+| Superseded by | [0020](0020-application-stack-on-single-node-k3s.md), since the switch of 2026-12-11 |
 
+
+> **Superseded on 2026-12-11** by [ADR 0020](0020-application-stack-on-single-node-k3s.md): mb2e, PostgreSQL and Artemis run in the k3s namespace `mb2e`. The compose file stays for a local run and as the way back on the server.
 ## Context
 
 mb2e and mbve share one PostgreSQL instance (ADR 0015) and one ActiveMQ Artemis broker (ADR 0014) on a host with 4 GB of memory. Each repository has its own compose file. The shared services must live in exactly one of them, or in a third one.
