@@ -44,12 +44,12 @@ All tokens from `site-styles.css` are reused by name. Additions:
 |---|---|---|
 | `--content-w-wide` | `1040px` | 700 px (`--content-w`) is too narrow for a 7-column table |
 | `--color-badge-line` | `#c4c4c4` | outline of the `up_to_date` badge; `--color-line` (#e3e3e3) is below 3:1 non-text contrast on white |
-| `--color-brand-bg` | `#23262d` | logo background; sidebar, top bar, sign-in card header |
-| `--color-brand-fg` | `#e6e5dd` | logo lettering; sidebar text (12.6:1 on brand-bg) |
-| `--color-brand-muted` | `#aaaeb7` | sidebar secondary text (6.8:1) |
-| `--color-brand-line` | `#383b43` | sidebar dividers |
-| `--color-brand-hover` / `--color-brand-active` | `#2e3139` / `#3a3e47` | sidebar item hover / current page |
-| `--color-brand-accent` | `#4377dd` | logo's blue square; only as the active-item marker and the label dot — never text, never an outcome (3.5:1, non-text only) |
+| `--color-brand-bg` | `#0f1219` | logo background; sidebar, top bar, sign-in card header |
+| `--color-brand-fg` | `#f7f8fa` | logo lettering; sidebar text (17.6:1 on brand-bg) |
+| `--color-brand-muted` | `#aaaeb7` | sidebar secondary text (8.4:1) |
+| `--color-brand-line` | `#262a33` | sidebar dividers |
+| `--color-brand-hover` / `--color-brand-active` | `#1a1e26` / `#262b35` | sidebar item hover / current page |
+| `--color-brand-accent` | `#2662e8` | logo's blue square; only as the active-item marker and the label dot — never text, never an outcome (3.6:1, non-text only) |
 | `--color-alert` *(variant B only)* | `#b42318` | 6.5:1 on white; reserved for `failed` |
 
 ## 3. Angular component inventory
