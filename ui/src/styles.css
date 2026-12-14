@@ -15,13 +15,13 @@
   --color-code-bg: #111111;
   --color-code-fg: #f2f2f2;
   --color-badge-line: #c4c4c4;
-  --color-brand-bg: #23262d;
-  --color-brand-fg: #e6e5dd;
+  --color-brand-bg: #0f1219;
+  --color-brand-fg: #f7f8fa;
   --color-brand-muted: #aaaeb7;
-  --color-brand-line: #383b43;
-  --color-brand-hover: #2e3139;
-  --color-brand-active: #3a3e47;
-  --color-brand-accent: #4377dd;
+  --color-brand-line: #262a33;
+  --color-brand-hover: #1a1e26;
+  --color-brand-active: #262b35;
+  --color-brand-accent: #2662e8;
 
   --font-mono: 'Fira Code', 'JetBrains Mono', monospace;
   --font-sans: 'Inter', system-ui, sans-serif;
