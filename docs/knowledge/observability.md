@@ -2,7 +2,7 @@
 title: Observability — how logs, metrics and the history reach Grafana
 type: knowledge
 status: current
-updated: 2026-12-11
+updated: 2026-12-15
 sources:
   - deploy/observability/docker-compose.yml
   - deploy/observability/config.alloy
@@ -116,7 +116,7 @@ Kept: container logs 5 × 10 MB per service, Loki 30 days, the step log without 
 
 ### Alerts by e-mail
 
-Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` every minute and sends e-mail through the SMTP relay of Brevo. Critical alerts go out at once and again every hour while they last; warnings are grouped into one e-mail at most every 4 hours. Each alert also sends a resolved e-mail.
+Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` every minute and sends e-mail through the SMTP server of a separate Gmail account (`smtp.gmail.com:587`, STARTTLS). Gmail accepts about 500 recipients a day, far more than the alerts need. Critical alerts go out at once and again every hour while they last; warnings are grouped into one e-mail at most every 4 hours. Each alert also sends a resolved e-mail.
 
 | Severity | Rule | Condition |
 |---|---|---|
@@ -135,9 +135,9 @@ Grafana evaluates the rules in `grafana/provisioning/alerting/rules.yaml` every 
 
 Set-up on the host, once:
 
-1. In the mail service, verify the sender address and create an SMTP key.
-2. `cp alerting.env.example alerting.env && chmod 600 alerting.env`, then fill in the SMTP login, the sender and `ALERT_EMAIL_TO`. The file stays on the host (`.gitignore`).
-3. Write the SMTP key into `secrets/grafana_smtp_password` without a new line: `read -rs k && printf %s "$k" > secrets/grafana_smtp_password`.
+1. In the Google account, turn on 2-Step Verification and create an app password. The app password opens the whole mailbox, so it lives only in the secret file.
+2. `cp alerting.env.example alerting.env && chmod 600 alerting.env`, then fill in `GF_SMTP_HOST`, the SMTP login, the sender (the same address as the login) and `ALERT_EMAIL_TO`. The file stays on the host (`.gitignore`).
+3. Write the app password into `secrets/grafana_smtp_password` without a new line: `read -rs k && printf %s "$k" > secrets/grafana_smtp_password`.
 4. `docker compose up -d grafana`, then send a test from *Alerting → Contact points → owner e-mail → Test*.
 
 Without `alerting.env` the rules still run and show in Grafana, and no e-mail goes out. The probe cannot report a down host: an external uptime check covers that case.
